@@ -51,7 +51,7 @@ that reaches for another singleton.
 | --- | --- | --- |
 | `SignalManager` | Central event hub. Declares all gameplay and debug signals. | `EnemyKilled`, `PlayerTookDamage`, `WeaponFired`, `HealthPackSpawned`, `HealthPackCollected`, `DungeonChanged`, `DungeonRoomCreated`, `DungeonPassageClosed`, `DungeonPassageReopened`, `PerformanceMetricsUpdated`, … |
 | `DataManager` | Subscribes to gameplay signals, owns `DirectorData`, syncs player health, tracks spawned/living difficulty value. | `RegisterDirectorData`, `RegisterPlayer`, `RegisterEnemySpawn`, `RegisterDirectorSpawn`, `RegisterEnemyDeath` |
-| `EnemyManager` | Spawns enemies on a timer, keeps the active enemy list, builds an `AStarGrid2D` from the world tilemap, answers floor/reachability queries and applies Director buffs/debuffs or spawn-rate changes. | `SetWorldTileMap`, `GetPath`, `IsFloorTile`, `IsFloorReachable`, `TryGetRandomFloorTileNear`, `SpawnEnemyAt`, `RebuildNavigation`, `ModifySpawnRate`, `BuffAllEnemies`, `DebuffAllEnemies`, `ForceSpawnEnemy`, `ActiveEnemies` |
+| `EnemyManager` | Spawns enemies on a timer, keeps the active enemy list, builds an `AStarGrid2D` from the world tilemap, answers floor/reachability queries and applies Director buffs/debuffs or spawn-rate changes. In an experiment run natural and Director spawns use separate seeded streams. | `SetWorldTileMap`, `GetPath`, `IsFloorTile`, `IsFloorReachable`, `TryGetRandomFloorTileNear`, `SpawnEnemyAt`, `SpawnFixedHorde`, `RebuildNavigation`, `ModifySpawnRate`, `BuffAllEnemies`, `DebuffAllEnemies`, `ForceSpawnEnemy`, `ActiveEnemies` |
 | `GameManager` | Session clock, session progress, current difficulty from `DifficultyCurve`, player and dungeon registration, debug toggles. | `SessionTime`, `SessionProgress`, `CurrentDifficulty`, `RegisterPlayer`, `RegisterDungeon`, `Dungeon` |
 | `PickupManager` | Ambient health pack spawning, the active-pack cap and a direct spawn entry point for Director actions. Placement only uses floor tiles reachable from the player. | `TrySpawnNearPlayer`, `SpawnHealthPackAt`, `ActiveCount`, `MaxActiveHealthPacks` |
 
@@ -95,6 +95,10 @@ sequenceDiagram
 5. `Director` evaluates performance every second and drives the `DifficultyStateMachine`.
 6. `EnemyManager` keeps spawning enemies for `SessionDuration`; the spawn rate follows the
    difficulty curve and any active Director multiplier.
+7. In a calibration or experiment run, `Level` creates the matching session node after the
+   Director is ready. `CalibrationSession` binds the bot and writes one record; `ExperimentSession`
+   selects the arm policy, applies the perturbation, writes JSONL windows and writes the session
+   summary before quitting the process.
 
 ## Entities and components
 
@@ -110,6 +114,7 @@ sequenceDiagram
 | `PlayerCamera` | `Camera2D` | Free-look camera with scroll-wheel zoom. |
 | `DebugUi` | `CanvasLayer` | Renders Director state, Cp/Ep/ratio, points, spawn rate and recent actions. |
 | `SimulationBot` | `Node` | Seeded simulated player for the experiment: perception, reaction, aim error, distance keeping and crowd avoidance; drives the player through `ScriptedPlayerInput`. |
+| `ExperimentSession` | `Node` | Headless experiment harness: binds arm and bot, applies the 300 s perturbation, samples 1 s windows and writes the session JSONL and summary. |
 
 Composition is preferred over inheritance for reusable behaviour: enemies and the player share
 the same `HealthComponent` / `HitboxComponent` scenes.
@@ -135,6 +140,7 @@ Src/
 ├── Components/      HealthComponent, HitboxComponent
 ├── Dungeon/         Generation pipeline, tile rendering, runtime mutation
 ├── Enemies/         Enemy base class and EnemyRed implementation
+├── Experiment/      Four-arm config, options, metrics, telemetry and session harness
 ├── Level/           Level scene orchestration
 ├── Managers/        Signal, Data, Enemy, Pickup and Game managers
 ├── Pickups/         Health pack entity, placement rules and spawn scheduler
@@ -143,6 +149,7 @@ Src/
 ├── Simulation/      Bot profiles, bot controller and the headless calibration harness
 └── UI/              Camera and debug overlay
 Tests/AIDirector/    GdUnit4 test suites for the Director
+Tests/Experiment/    GdUnit4 test suites for the experiment runner and JSONL records
 Tests/Gameplay/      GdUnit4 test suites for gameplay systems
 Tests/Simulation/    GdUnit4 test suites for the bot profiles and calibration options
 ```

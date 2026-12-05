@@ -45,6 +45,15 @@ public partial class Director : Node
     [Export] public float BenefitActionPoints { get; private set; }
     [Export] public float NegativeActionPoints { get; private set; }
 
+    /// <summary>Points added by the state machine; used by the experiment runner for the waste metric.</summary>
+    public float GeneratedBenefitPoints { get; private set; }
+
+    public float GeneratedNegativePoints { get; private set; }
+
+    public float SpentBenefitPoints { get; private set; }
+
+    public float SpentNegativePoints { get; private set; }
+
     [ExportGroup("Smoothing")]
     [Export] public float RatioSmoothingFactor = 0.1f;
 
@@ -111,6 +120,11 @@ public partial class Director : Node
 
     public override void _Ready()
     {
+        if (ExperimentOptions.Current is { } experiment)
+        {
+            SelectionSeed = (ulong)experiment.Seed;
+        }
+
         if (Data == null)
         {
             Data = GetNodeOrNull<DirectorData>("DirectorData");
@@ -166,7 +180,11 @@ public partial class Director : Node
 
         EnsurePolicy();
 
-        if (CalibrationOptions.Current?.StaticArm == true) Enabled = false;
+        if (ExperimentOptions.Current?.StaticArm == true || CalibrationOptions.Current?.StaticArm == true)
+        {
+            Enabled = false;
+        }
+
         if (!Enabled)
         {
             GD.Print("[Director] Disabled (static arm).");
@@ -272,22 +290,28 @@ public partial class Director : Node
 
     public void AddBenefitPoints(float amount)
     {
+        GeneratedBenefitPoints += amount;
         BenefitActionPoints += amount;
     }
 
     public void SpendBenefitPoints(float amount)
     {
-        BenefitActionPoints = Mathf.Max(0, BenefitActionPoints - amount);
+        float before = BenefitActionPoints;
+        BenefitActionPoints = Mathf.Max(0, before - amount);
+        SpentBenefitPoints += before - BenefitActionPoints;
     }
 
     public void AddNegativePoints(float amount)
     {
+        GeneratedNegativePoints += amount;
         NegativeActionPoints += amount;
     }
 
     public void SpendNegativePoints(float amount)
     {
-        NegativeActionPoints = Mathf.Max(0, NegativeActionPoints - amount);
+        float before = NegativeActionPoints;
+        NegativeActionPoints = Mathf.Max(0, before - amount);
+        SpentNegativePoints += before - NegativeActionPoints;
     }
 
     private void OnCheckTimerTimeout()

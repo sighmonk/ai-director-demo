@@ -92,6 +92,11 @@ Eligible actions are filtered by action type, cost and cooldown, then handed to 
 `IActionPolicy` (`Director.Policy`). The default `RulePolicy` performs a weighted random draw. A
 successful action spends its cost; actions can fire repeatedly while points and cooldowns allow it.
 
+`GeneratedBenefitPoints`, `GeneratedNegativePoints`, `SpentBenefitPoints` and
+`SpentNegativePoints` expose cumulative totals. The experiment runner uses them for the `waste`
+metric: generated points that were never spent, including capacity lost while every eligible
+action was on cooldown.
+
 ## Action policies
 
 Action selection is a strategy so the master's thesis experiment can swap policy arms while the
