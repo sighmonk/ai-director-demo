@@ -22,6 +22,12 @@ public sealed class LlmPolicyOptions
     /// <summary>Decisions slower than this are executed and logged as <c>deadline_miss</c>.</summary>
     public double DecisionDeadlineSeconds { get; init; } = 0.5;
 
+    /// <summary>
+    /// Safety net for a hung provider: a whole decision, retries included, is abandoned and recorded
+    /// as a failed call after this many seconds. It is not the <c>deadline_miss</c> metric.
+    /// </summary>
+    public double RequestTimeoutSeconds { get; init; } = 30.0;
+
     public int MaxRetries { get; init; } = 2;
 
     /// <summary>A session with a failed-call rate above this value is flagged.</summary>
@@ -41,6 +47,7 @@ public sealed class LlmPolicyOptions
             Model = ReadString("DEEPSEEK_MODEL") ?? DefaultModel,
             Temperature = 0.0,
             MaxOutputTokens = ReadInt("DEEPSEEK_MAX_OUTPUT_TOKENS") ?? 64,
+            RequestTimeoutSeconds = ReadDouble("DEEPSEEK_REQUEST_TIMEOUT_S") ?? 30.0,
             InputCostPerMillionTokensUsd = ReadDouble("DEEPSEEK_INPUT_USD_PER_MTOK") ?? 0.0,
             OutputCostPerMillionTokensUsd = ReadDouble("DEEPSEEK_OUTPUT_USD_PER_MTOK") ?? 0.0,
             TelemetryPath = telemetryPath

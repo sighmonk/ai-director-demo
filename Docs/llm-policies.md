@@ -37,6 +37,11 @@ No rationale is requested. `DirectorGameState` is built by the Director and atta
   A late decision is still executed and logged as `deadline_miss`.
 - **2 retries** per decision. A failed decision is recorded; sessions with more than **5 % failed
   calls** are flagged in the session summary.
+- The request timeout is **30 s** (`LlmPolicyOptions.RequestTimeoutSeconds`,
+  `DEEPSEEK_REQUEST_TIMEOUT_S`). It is a safety net, not a metric: one budget covers the whole
+  decision including retries, and a hanging provider is abandoned, cancelled and recorded as
+  `failed = true` with its latency and retry count. A timed-out decision is not retried and does
+  not block the next one; the deadline metric only applies to calls that complete.
 
 `Director.Policy` is the integration point; the experiment runner
 ([experiment.md](experiment.md)) constructs the policy and assigns it after the Director node is
@@ -93,6 +98,7 @@ temperature 0, a bounded `max_tokens`, JSON response format and no semantic cach
 | `DEEPSEEK_BASE_URL` | Endpoint base (default `https://api.deepseek.com`) |
 | `DEEPSEEK_INPUT_USD_PER_MTOK` / `DEEPSEEK_OUTPUT_USD_PER_MTOK` | Prices used for cost accounting |
 | `DEEPSEEK_MAX_OUTPUT_TOKENS` | Response cap (default 64) |
+| `DEEPSEEK_REQUEST_TIMEOUT_S` | Whole-decision timeout safety net in seconds (default 30) |
 
 `.env.example` lists the variables; the real `.env` stays local. Nothing in the game constructs a
 live client: the runner does, and only when a key is present.
