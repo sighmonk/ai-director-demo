@@ -16,6 +16,13 @@ public sealed class ExperimentMetricsResult
 
     public double? Waste { get; init; }
 
+    /// <summary>Old diagnostic: the unspent share of all generated points.</summary>
+    public double? UnspentRate { get; init; }
+
+    public float SpendablePoints { get; init; }
+
+    public float CooldownBlockedPoints { get; init; }
+
     public double? TRec { get; init; }
 
     public bool TRecCensored { get; init; }
@@ -62,7 +69,12 @@ public sealed class ExperimentMetrics
 
     public void MarkPerturbation(double time) => _perturbationTime ??= time;
 
-    public ExperimentMetricsResult Compute(double endTime, float generatedPoints, float spentPoints)
+    public ExperimentMetricsResult Compute(
+        double endTime,
+        float generatedPoints,
+        float spentPoints,
+        float spendablePoints = 0f,
+        float cooldownBlockedPoints = 0f)
     {
         float[] ratios = _windows
             .Where(window => window.Ratio.HasValue)
@@ -93,9 +105,21 @@ public sealed class ExperimentMetrics
             switchPerMinute = span > 0 ? switches / (span / 60.0) : 0.0;
         }
 
-        double? waste = generatedPoints > 0f
+        // Cooldown waste: spendable points that never got spent while every affordable action was on
+        // cooldown. Points that were blocked and later spent are not waste, hence the cap by the
+        // unspent spendable total. The old unspent share stays as a diagnostic.
+        double? unspentRate = generatedPoints > 0f
             ? Math.Clamp((generatedPoints - spentPoints) / generatedPoints, 0.0, 1.0)
             : null;
+
+        double? waste = null;
+        if (spendablePoints > 0f)
+        {
+            float unspentSpendable = Math.Max(0f, spendablePoints - spentPoints);
+            waste = Math.Clamp(
+                Math.Min(cooldownBlockedPoints, unspentSpendable) / spendablePoints,
+                0.0, 1.0);
+        }
 
         double? tRec = null;
         bool tRecCensored = false;
@@ -130,6 +154,9 @@ public sealed class ExperimentMetrics
             SwitchPerMinute = switchPerMinute,
             HAct = Entropy(_actionCounts.Values),
             Waste = waste,
+            UnspentRate = unspentRate,
+            SpendablePoints = spendablePoints,
+            CooldownBlockedPoints = cooldownBlockedPoints,
             TRec = tRec,
             TRecCensored = tRecCensored,
             AnalyzedWindows = _windows.Count,

@@ -152,6 +152,7 @@ to `B` and `C`.
  "kills":76,"damage_taken":90,"kills_per_minute":14.385,"damage_per_minute":17.03,
  "shots_fired":403,"shots_hit":760,
  "u_flow":0.72,"mae_r":0.16,"switch_min":2.0,"h_act":1.25,"waste":0.21,
+ "unspent_rate":0.34,"spendable_points":42.1,"cooldown_blocked_points":8.85,
  "t_rec":12.0,"t_rec_censored":false,"analyzed_windows":598,"ratio_windows":598,
  "actions":{"BuffEnemies":5,"SpawnHorde":2},"llm":null,
  "finished_at":"..."}
@@ -159,8 +160,9 @@ to `B` and `C`.
 
 `censored` is true when the session reached its time limit; `died` is its complement. Static arm
 `S` runs in observation-only mode, so `ratio`, `state`, `u_flow`, `mae_r`, `switch_min` and `t_rec`
-are populated exactly like the regulated arms. `waste` stays `null` because S generates no points,
-and `h_act` is `0` because no Director actions exist.
+are populated exactly like the regulated arms. `waste` and `unspent_rate` stay `null` and
+`spendable_points`/`cooldown_blocked_points` are `0` because S generates no points, and `h_act` is
+`0` because no Director actions exist.
 
 For arms B/C the summary carries the reliability counters:
 
@@ -194,7 +196,14 @@ All regulator metrics ignore the first `analysisWarmupSeconds` seconds.
 | `mae_r` | Mean of `|R - 1|` over the same windows |
 | `switch_min` | Maintain/Reduce/Intensify changes between consecutive windows per minute of window span |
 | `h_act` | Shannon entropy (log2) of the executed action counts |
-| `waste` | `(generated - spent) / generated` points; generated points that were not spent, including time lost to cooldowns |
+| `waste` | Share of spendable points lost to cooldowns: points above the cheapest action cost that stayed unspent while every affordable action was on cooldown, capped by what stayed unspent and divided by all spendable points; `null` when nothing was spendable |
+| `unspent_rate` | Diagnostic, the old `(generated - spent) / generated` share |
+| `spendable_points` | Generated points that rose above the cheapest action cost |
+| `cooldown_blocked_points` | Spendable points generated while every affordable action was on cooldown |
+
+`waste` is `0` when every spendable point was spent and `1` when all spendable points stayed unspent
+behind cooldowns. Points below the cheapest cost are never spendable, so they do not inflate it.
+The raw counters make the ratio reproducible from the summary alone.
 | `t_rec` | Seconds from the perturbation to the first window strictly after it with `R` back in `[0.8, 1.2]`; censored at death or session end |
 
 ## Output layout

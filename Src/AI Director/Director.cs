@@ -54,6 +54,16 @@ public partial class Director : Node
 
     public float SpentNegativePoints { get; private set; }
 
+    /// <summary>Generated points that rose above the cheapest action cost, so they could be spent.</summary>
+    public float SpendableBenefitPoints { get; private set; }
+
+    public float SpendableNegativePoints { get; private set; }
+
+    /// <summary>Spendable points generated while every affordable action was on cooldown.</summary>
+    public float CooldownBlockedBenefitPoints { get; private set; }
+
+    public float CooldownBlockedNegativePoints { get; private set; }
+
     [ExportGroup("Smoothing")]
     [Export] public float RatioSmoothingFactor = 0.1f;
 
@@ -321,6 +331,7 @@ public partial class Director : Node
     {
         GeneratedBenefitPoints += amount;
         BenefitActionPoints += amount;
+        TrackCooldownBlocking(ActionType.Benefit, amount, BenefitActionPoints);
     }
 
     public void SpendBenefitPoints(float amount)
@@ -334,6 +345,7 @@ public partial class Director : Node
     {
         GeneratedNegativePoints += amount;
         NegativeActionPoints += amount;
+        TrackCooldownBlocking(ActionType.Negative, amount, NegativeActionPoints);
     }
 
     public void SpendNegativePoints(float amount)
@@ -341,6 +353,45 @@ public partial class Director : Node
         float before = NegativeActionPoints;
         NegativeActionPoints = Mathf.Max(0, before - amount);
         SpentNegativePoints += before - NegativeActionPoints;
+    }
+
+    /// <summary>
+    /// Counts the share of a point grant above the cheapest action cost (spendable) and, when every
+    /// affordable action of that type is on cooldown, the share a cooldown blocked. Read-only: action
+    /// selection and spending are unchanged.
+    /// </summary>
+    private void TrackCooldownBlocking(ActionType type, float amount, float balance)
+    {
+        if (amount <= 0f || _actions.Count == 0) return;
+
+        double now = Data?.Performance?.TotalSessionTime ?? 0.0;
+        float cheapest = float.PositiveInfinity;
+        bool anyAffordableReady = false;
+
+        for (int i = 0; i < _actions.Count; i++)
+        {
+            DirectorAction action = _actions[i];
+            if (action.ActionType != type) continue;
+
+            if (action.Cost < cheapest) cheapest = action.Cost;
+            if (action.Cost <= balance && action.CanExecute(balance, now)) anyAffordableReady = true;
+        }
+
+        if (float.IsPositiveInfinity(cheapest)) return;
+
+        float spendable = Mathf.Min(amount, balance - cheapest);
+        if (spendable <= 0f) return;
+
+        if (type == ActionType.Benefit)
+        {
+            SpendableBenefitPoints += spendable;
+            if (!anyAffordableReady) CooldownBlockedBenefitPoints += spendable;
+        }
+        else
+        {
+            SpendableNegativePoints += spendable;
+            if (!anyAffordableReady) CooldownBlockedNegativePoints += spendable;
+        }
     }
 
     private void OnCheckTimerTimeout()
