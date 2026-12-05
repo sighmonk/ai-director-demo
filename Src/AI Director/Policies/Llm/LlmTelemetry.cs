@@ -54,7 +54,9 @@ public readonly record struct LlmDecision(
     int PromptTokens,
     int CompletionTokens,
     int Retries,
-    bool Failed);
+    bool Failed,
+    string Prompt = "",
+    string? RawResponse = null);
 
 /// <summary>
 /// JSONL telemetry for one arm of one session: every decision (latency, tokens, cost, legality,
@@ -63,6 +65,12 @@ public readonly record struct LlmDecision(
 /// </summary>
 public sealed class LlmTelemetry
 {
+    /// <summary>Upper bound for the recorded prompt, so a growing catalog cannot bloat the log.</summary>
+    public const int MaxPromptChars = 2000;
+
+    /// <summary>Upper bound for the recorded raw response; the token cap already bounds the model.</summary>
+    public const int MaxResponseChars = 512;
+
     private readonly object _gate = new();
     private readonly LlmPolicyOptions _options;
     private readonly string _sessionId;
@@ -130,6 +138,9 @@ public sealed class LlmTelemetry
                 rejection = decision.Reason == LlmRejectionReason.None ? null : decision.Reason.ToString().ToLowerInvariant(),
                 latency_ms = Math.Round(decision.LatencyMs, 1),
                 deadline_miss = decision.DeadlineMiss,
+                prompt_hash = PromptHash(decision.Prompt),
+                prompt = Bound(decision.Prompt, MaxPromptChars),
+                raw_response = Bound(decision.RawResponse, MaxResponseChars),
                 prompt_tokens = decision.PromptTokens,
                 completion_tokens = decision.CompletionTokens,
                 retries = decision.Retries,
@@ -153,7 +164,7 @@ public sealed class LlmTelemetry
                 session = _sessionId,
                 arm,
                 game_time = Math.Round(gameTime, 3),
-                prompt_hash = prompt.GetHashCode().ToString("x8", System.Globalization.CultureInfo.InvariantCulture),
+                prompt_hash = PromptHash(prompt),
                 prompt,
                 state = stateJson
             });
@@ -211,6 +222,23 @@ public sealed class LlmTelemetry
     }
 
     private static double? RoundRate(double? value) => value is double rate ? Math.Round(rate, 4) : null;
+
+    /// <summary>
+    /// Stable prompt fingerprint. <see cref="string.GetHashCode()"/> is randomised per process, so it
+    /// cannot be used to compare prompts across sessions.
+    /// </summary>
+    public static string PromptHash(string prompt)
+    {
+        byte[] hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(prompt ?? ""));
+        return System.Convert.ToHexString(hash)[..8].ToLowerInvariant();
+    }
+
+    /// <summary>Truncates a field to its log bound; null stays null.</summary>
+    public static string? Bound(string? value, int maxChars)
+    {
+        if (value == null) return null;
+        return value.Length <= maxChars ? value : value[..maxChars];
+    }
 
     private void Append(object record)
     {

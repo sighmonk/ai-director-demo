@@ -41,7 +41,9 @@ public partial class LlmTelemetryTest
             proposalLegal ? "SpawnHealthPack" : null, proposalLegal,
             Fallback: false,
             proposalLegal ? LlmRejectionReason.None : LlmRejectionReason.UnknownAction,
-            120.0, false, prompt, completion, 0, failed);
+            120.0, false, prompt, completion, 0, failed,
+            Prompt: "catalog state prompt",
+            RawResponse: "{\"action\":\"SpawnHealthPack\"}");
     }
 
     private static void Record(LlmTelemetry telemetry, bool legal = true, bool failed = false, int prompt = 1000, int completion = 250)
@@ -126,6 +128,59 @@ public partial class LlmTelemetryTest
             .Where(line => line.Contains("\"type\":\"state_sample\""))
             .ToArray();
         AssertInt(sampleLines.Length).IsEqual(50);
+    }
+
+    [TestCase]
+    public void Decision_RecordsPromptHashPromptAndRawResponse()
+    {
+        var telemetry = new LlmTelemetry(_options, "evidence");
+        Record(telemetry);
+
+        string line = File.ReadAllLines(_path).Single();
+        AssertBool(line.Contains("\"prompt\":\"catalog state prompt\"")).IsTrue();
+        AssertBool(line.Contains("\"raw_response\":\"{\\u0022action\\u0022:\\u0022SpawnHealthPack\\u0022}\"")).IsTrue();
+        AssertBool(line.Contains($"\"prompt_hash\":\"{LlmTelemetry.PromptHash("catalog state prompt")}\"")).IsTrue();
+    }
+
+    [TestCase]
+    public void PromptHash_IsStableAcrossInstancesAndProcesses()
+    {
+        string first = LlmTelemetry.PromptHash("same prompt");
+        string second = LlmTelemetry.PromptHash("same prompt");
+
+        AssertString(first).IsEqual(second);
+        AssertInt(first.Length).IsEqual(8);
+        AssertBool(first != LlmTelemetry.PromptHash("other prompt")).IsTrue();
+    }
+
+    [TestCase]
+    public void PromptAndResponse_AreBoundedInTheLog()
+    {
+        var telemetry = new LlmTelemetry(_options, "bounded");
+        string longPrompt = new string('p', LlmTelemetry.MaxPromptChars + 200);
+        string longResponse = new string('r', LlmTelemetry.MaxResponseChars + 200);
+
+        telemetry.RecordDecision(new LlmDecision(
+            "LlmBounded", 1.0, "Reduce", "SpawnHealthPack", true, "SpawnHealthPack", true, false,
+            LlmRejectionReason.None, 10.0, false, 10, 5, 0, false,
+            Prompt: longPrompt, RawResponse: longResponse));
+
+        string line = File.ReadAllLines(_path).Single();
+        AssertInt(line.Split("prompt\":\"")[1].Split('"')[0].Length).IsEqual(LlmTelemetry.MaxPromptChars);
+        AssertInt(line.Split("raw_response\":\"")[1].Split('"')[0].Length).IsEqual(LlmTelemetry.MaxResponseChars);
+    }
+
+    [TestCase]
+    public void FailedDecision_HasNoRawResponse()
+    {
+        var telemetry = new LlmTelemetry(_options, "failed");
+        telemetry.RecordDecision(new LlmDecision(
+            "LlmBounded", 1.0, "Reduce", null, false, null, false, false,
+            LlmRejectionReason.Malformed, 30000.0, false, 0, 0, 2, true,
+            Prompt: "prompt", RawResponse: null));
+
+        string line = File.ReadAllLines(_path).Single();
+        AssertBool(line.Contains("\"raw_response\":null")).IsTrue();
     }
 
     [TestCase]

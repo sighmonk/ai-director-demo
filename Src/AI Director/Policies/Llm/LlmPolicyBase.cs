@@ -118,7 +118,7 @@ public abstract class LlmPolicyBase : IActionPolicy
         {
             action = OnFailedCall(context);
             RecordDecision(context, null, false, action, action != null, LlmRejectionReason.Malformed,
-                result, deadlineMiss, 0, 0, failed: true);
+                result, deadlineMiss, 0, 0, failed: true, rawResponse: null);
             return true;
         }
 
@@ -132,7 +132,8 @@ public abstract class LlmPolicyBase : IActionPolicy
             if (candidate != null && candidate.CanExecute(context.AvailablePoints, context.CurrentTime))
             {
                 RecordDecision(context, validation.ActionId, true, candidate, true, LlmRejectionReason.None,
-                    result, deadlineMiss, promptTokens, completionTokens, failed: false);
+                    result, deadlineMiss, promptTokens, completionTokens, failed: false,
+                    rawResponse: result.Response?.Content);
                 action = candidate;
                 return true;
             }
@@ -143,7 +144,8 @@ public abstract class LlmPolicyBase : IActionPolicy
 
         action = OnInvalidProposal(context, validation);
         RecordDecision(context, validation.ActionId, false, action, IsLegal(action, context), validation.Reason,
-            result, deadlineMiss, promptTokens, completionTokens, failed: false);
+            result, deadlineMiss, promptTokens, completionTokens, failed: false,
+            rawResponse: result.Response?.Content);
         return true;
     }
 
@@ -158,7 +160,8 @@ public abstract class LlmPolicyBase : IActionPolicy
         bool deadlineMiss,
         int promptTokens,
         int completionTokens,
-        bool failed)
+        bool failed,
+        string? rawResponse)
     {
         Telemetry.RecordDecision(new LlmDecision(
             Name,
@@ -175,7 +178,9 @@ public abstract class LlmPolicyBase : IActionPolicy
             promptTokens,
             completionTokens,
             result.Retries,
-            failed));
+            failed,
+            _pendingPrompt,
+            rawResponse));
     }
 
     /// <summary>The executed action must be one the validator would accept, not assume it is.</summary>
