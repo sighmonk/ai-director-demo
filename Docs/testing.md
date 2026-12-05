@@ -75,6 +75,11 @@ than exact draws, so they remain deterministic enough for CI.
 The LLM suites use `FakeLlmClient` and a fake clock. CI never calls a provider and needs no API
 key; see [llm-policies.md](llm-policies.md).
 
+Two PowerShell tools ship a `-SelfTest` that runs without logs or a provider:
+`Tools/validate-experiment.ps1` covers the schema, record ordering and path agreement, and
+`Tools/export-failure-samples.ps1` covers the eligibility filter, stratification and secret
+redaction. CI runs the validator self-test in the experiment smoke step.
+
 ## CI execution
 
 The `Build & Test` job in `.github/workflows/ci.yml`:

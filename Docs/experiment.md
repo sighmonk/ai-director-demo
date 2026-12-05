@@ -132,11 +132,28 @@ perturbation record before the death and summary records.
 ## JSONL schema
 
 One file per session, one JSON object per line. Writes are append-only and serialized on the main
-thread.
+thread. The contract lives in [`Experiments/experiment.schema.json`](../Experiments/experiment.schema.json):
+every record type and field with its type, including the `string|null` form for nullable fields.
+`schema_version` (currently `1`) is written to `session_start` and `session_summary`; bump it whenever
+a field is renamed, retyped or removed.
+
+```powershell
+# One session
+pwsh Tools/validate-experiment.ps1 -Path TestResults/experiment/C/novice/1.jsonl
+
+# A whole run
+pwsh Tools/validate-experiment.ps1 -Path TestResults/experiment -Quiet
+```
+
+The validator checks JSON parsing, the first and last record, exactly one `session_start` and
+`session_summary`, every field type, `schema_version`, and that the arm/bot/seed match the
+`<run>/<arm>/<bot>/<seed>.jsonl` path. `Tools/experiment.ps1` runs it after every completed session
+and once over the whole output directory; a validation failure aborts the run. `-SkipValidation`
+disables both checks. `-SelfTest` exercises the validator on generated fixtures.
 
 | `type` | When | Important fields |
 | --- | --- | --- |
-| `session_start` | Once the player is spawned | `session`, `arm`, `bot`, `seed`, `session_seconds`, `warmup_seconds`, `step_hz`, `config_sha256`, `perturbation`, `model`, `model_version`, `temperature`, `started_at` |
+| `session_start` | Once the player is spawned | `schema_version`, `session`, `arm`, `bot`, `seed`, `session_seconds`, `warmup_seconds`, `step_hz`, `config_sha256`, `perturbation`, `model`, `model_version`, `temperature`, `started_at` |
 | `window` | Every game second | `t`, `state`, `ratio`, `hp`, `enemies`, `benefit_points`, `negative_points`, `kills`, `damage` |
 | `state_change` | Director state transition | `t`, `from`, `to` |
 | `action` | Successful Director action | `t`, `name`, `cost`, points |
