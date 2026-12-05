@@ -1,5 +1,6 @@
 using System;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 public sealed class LlmCallResult
@@ -155,13 +156,21 @@ public abstract class LlmPolicyBase : IActionPolicy
         DateTimeOffset started = _clock();
         int retries = 0;
 
+        // One budget for the whole decision, so a hung provider cannot keep a decision pending and
+        // the retry loop is bounded as well. This is a safety net; deadline_miss stays the metric.
+        TimeSpan timeout = TimeSpan.FromSeconds(Math.Max(0.001, _options.RequestTimeoutSeconds));
+        using var timeoutSource = new CancellationTokenSource(timeout);
+        CancellationToken cancellationToken = timeoutSource.Token;
+
         while (true)
         {
+            Task<LlmResponse>? call = null;
             try
             {
-                LlmResponse response = await _client.CompleteAsync(
-                    new LlmRequest(_options.Model, prompt, _options.Temperature, _options.MaxOutputTokens))
-                    .ConfigureAwait(false);
+                call = _client.CompleteAsync(
+                    new LlmRequest(_options.Model, prompt, _options.Temperature, _options.MaxOutputTokens),
+                    cancellationToken);
+                LlmResponse response = await call.WaitAsync(cancellationToken).ConfigureAwait(false);
 
                 return new LlmCallResult
                 {
@@ -169,6 +178,11 @@ public abstract class LlmPolicyBase : IActionPolicy
                     Retries = retries,
                     LatencyMs = (_clock() - started).TotalMilliseconds
                 };
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                ObserveAbandonedCall(call);
+                return TimedOut(started, retries);
             }
             catch (Exception exception)
             {
@@ -186,5 +200,26 @@ public abstract class LlmPolicyBase : IActionPolicy
                 retries++;
             }
         }
+    }
+
+    private LlmCallResult TimedOut(DateTimeOffset started, int retries)
+    {
+        return new LlmCallResult
+        {
+            Failed = true,
+            Error = $"request timed out after {_options.RequestTimeoutSeconds:F1}s",
+            Retries = retries,
+            LatencyMs = (_clock() - started).TotalMilliseconds
+        };
+    }
+
+    /// <summary>A request that ignores the cancellation token must not fault unobserved later.</summary>
+    private static void ObserveAbandonedCall(Task? call)
+    {
+        call?.ContinueWith(
+            task => _ = task.Exception,
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
     }
 }

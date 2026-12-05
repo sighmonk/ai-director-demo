@@ -55,6 +55,9 @@ public sealed class ExperimentLlmConfig
 
     public double DecisionDeadlineSeconds { get; set; } = 0.5;
 
+    /// <summary>Safety net for a hung provider; not one of the analysis metrics.</summary>
+    public double RequestTimeoutSeconds { get; set; } = 30.0;
+
     public int MaxRetries { get; set; } = 2;
 
     public double FailedCallFlagRate { get; set; } = 0.05;
@@ -193,6 +196,7 @@ public sealed class ExperimentConfig
         if (Llm.MaxOutputTokens <= 0) errors.Add("llm.maxOutputTokens must be positive");
         if (Llm.DecisionCadenceSeconds <= 0) errors.Add("llm.decisionCadenceSeconds must be positive");
         if (Llm.DecisionDeadlineSeconds <= 0) errors.Add("llm.decisionDeadlineSeconds must be positive");
+        if (Llm.RequestTimeoutSeconds <= 0) errors.Add("llm.requestTimeoutSeconds must be positive");
         if (Llm.MaxRetries < 0) errors.Add("llm.maxRetries must not be negative");
         if (Llm.FailedCallFlagRate < 0 || Llm.FailedCallFlagRate > 1)
         {

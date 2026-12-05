@@ -26,7 +26,7 @@ and the JSONL artefact it produces; the statistics are computed later from the r
 | `perturbation.healthLossFraction` | Maximum-HP loss at the perturbation (0.4) |
 | `perturbation.hordeSize` | Number of enemies in the fixed horde (10) |
 | `arms` / `bots` / `seeds` | The full matrix (4 × 4 × 25 = 400 sessions) |
-| `llm` | Pinned model id and version, temperature, token cap, decision cadence, deadline, retries, failure-flag rate and token prices |
+| `llm` | Pinned model id and version, temperature, token cap, decision cadence, deadline, request timeout, retries, failure-flag rate and token prices |
 
 The config is parsed once per process. Its SHA-256 hash is written to `session_start`, so a log can
 be traced back to the exact manifest.
@@ -152,6 +152,11 @@ For arms B/C the summary carries the reliability counters:
        "failure_rate":0.0,"deadline_misses":0,"prompt_tokens":21600,
        "completion_tokens":192,"cost_usd":0.00671,"flagged":false}
 ```
+
+`failures` counts every decision that produced no usable response, including a request abandoned
+after `LlmPolicyOptions.RequestTimeoutSeconds` (30 s by default). A timed-out decision is a
+`failed = true` record without `deadline_miss`: the deadline is only measured for calls that
+complete, so a hung provider inflates `failure_rate`, not `deadline_misses`.
 
 ### Metrics
 

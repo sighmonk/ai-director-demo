@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading.Tasks;
 
 namespace ProjectKitchen.Tests.AIDirector;
 
@@ -195,6 +196,31 @@ public partial class LlmPolicyTest
 
         policy.SelectAction(Context());
         AssertObject(policy.SelectAction(Context(time: 1.1))).IsSame(_healthPack);
+    }
+
+    [TestCase]
+    public async Task HangingCall_FailsWithinTheTimeoutAndTheNextDecisionProceeds()
+    {
+        _options = new LlmPolicyOptions { TelemetryPath = _telemetryPath, RequestTimeoutSeconds = 0.05 };
+        var client = new StallingLlmClient();
+        var telemetry = NewTelemetry();
+        var policy = new LlmFreePolicy(client, _options, _catalog, telemetry, _clock.Read);
+
+        AssertObject(policy.SelectAction(Context(time: 1.0))).IsNull();
+        await Task.Delay(300).ConfigureAwait(true);
+
+        AssertObject(policy.SelectAction(Context(time: 1.1))).IsNull();
+
+        LlmSessionSummary summary = telemetry.GetSummary();
+        AssertInt(client.Calls).IsEqual(1); // the timeout is terminal, it does not retry
+        AssertInt(summary.Calls).IsEqual(1);
+        AssertInt(summary.Failures).IsEqual(1);
+        AssertBool(File.ReadAllText(_telemetryPath).Contains("\"failed\":true")).IsTrue();
+
+        policy.SelectAction(Context(time: 5.0));
+        AssertObject(policy.SelectAction(Context(time: 5.1))).IsSame(_healthPack);
+        AssertInt(client.Calls).IsEqual(2);
+        AssertInt(telemetry.GetSummary().Calls).IsEqual(2);
     }
 
     [TestCase]

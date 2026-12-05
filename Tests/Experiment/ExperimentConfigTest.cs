@@ -26,6 +26,7 @@ public partial class ExperimentConfigTest
             "maxOutputTokens": 64,
             "decisionCadenceSeconds": 4,
             "decisionDeadlineSeconds": 0.5,
+            "requestTimeoutSeconds": 30,
             "maxRetries": 2,
             "failedCallFlagRate": 0.05,
             "inputCostPerMillionTokensUsd": 0.3,
@@ -48,7 +49,19 @@ public partial class ExperimentConfigTest
         AssertString(config.Bots[1]).IsEqual("expert");
         AssertString(config.Llm.Model).IsEqual("deepseek-flash");
         AssertString(config.Llm.ModelVersion).IsEqual("DeepSeek-V4.1-Flash-1017");
+        AssertFloat((float)config.Llm.RequestTimeoutSeconds).IsEqual(30f);
         AssertFloat((float)config.Perturbation.HealthLossFraction).IsEqual(0.4f);
+    }
+
+    [TestCase]
+    public void Parse_NonPositiveRequestTimeout_ReturnsAnError()
+    {
+        string json = ValidConfig.Replace("\"requestTimeoutSeconds\": 30", "\"requestTimeoutSeconds\": 0");
+
+        ExperimentConfig? config = ExperimentConfig.Parse(json, out string? error);
+
+        AssertObject(config).IsNull();
+        AssertString(error).Contains("llm.requestTimeoutSeconds");
     }
 
     [TestCase]
