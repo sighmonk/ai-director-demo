@@ -66,10 +66,13 @@ The four-arm matrix and the JSONL records are described in [experiment.md](exper
 
 ## Static arm S
 
-`Director.Enabled` (default `true`) disables evaluation and action execution while keeping the data
-registration. A calibration run parses `--calibration-*` from the command line, forces the Director
-off and sets `GameManager.SessionDuration` to the requested length. This is the static arm: the
-difficulty curve still paces enemy spawning, but the Director never intervenes.
+`Director.Enabled` (default `true`) gates point accumulation and action execution while keeping the
+data registration. In an experiment run the static arm sets `Director.IsEvaluating = true` and
+`Enabled = false`: the 1 s evaluation and the state machine still run, so `ratio`, `state` and state
+changes are recorded, but no points are generated and no action executes. A calibration run parses
+`--calibration-*` from the command line, forces both flags off and sets `GameManager.SessionDuration`
+to the requested length. In both cases the difficulty curve still paces enemy spawning, but the
+Director never intervenes.
 
 ## Calibration
 
