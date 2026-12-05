@@ -67,6 +67,13 @@ public partial class LlmPolicyTest
 
     private LlmTelemetry NewTelemetry() => new(_options, "test-session");
 
+    private JsonElement LastDecision()
+    {
+        string line = File.ReadAllLines(_telemetryPath).Last(entry => entry.Contains("\"type\":\"decision\""));
+        using JsonDocument document = JsonDocument.Parse(line);
+        return document.RootElement.Clone();
+    }
+
     [TestCase]
     public void FreePolicy_ExecutesAValidProposalOnTheNextSelection()
     {
@@ -124,7 +131,7 @@ public partial class LlmPolicyTest
         AssertObject(action).IsSame(_healthPack);
         string log = File.ReadAllText(_telemetryPath);
         AssertBool(log.Contains("\"deadline_miss\":true")).IsTrue();
-        AssertBool(log.Contains("\"legal\":true")).IsTrue();
+        AssertBool(log.Contains("\"proposal_legal\":true")).IsTrue();
     }
 
     [TestCase]
@@ -169,33 +176,61 @@ public partial class LlmPolicyTest
         AssertObject(policy.SelectAction(Context(time: 1.1))).IsNull();
 
         LlmSessionSummary summary = telemetry.GetSummary();
-        AssertInt(summary.Proposed).IsEqual(1);
-        AssertInt(summary.Legal).IsEqual(0);
-        AssertBool(File.ReadAllText(_telemetryPath).Contains("\"rejection\":\"unknownaction\"")).IsTrue();
+        AssertInt(summary.Proposals).IsEqual(1);
+        AssertInt(summary.ProposalLegal).IsEqual(0);
+        AssertObject(summary.ExecutedLegalRate).IsNull();
+
+        JsonElement decision = LastDecision();
+        AssertString(decision.GetProperty("proposed").GetString()).IsEqual("TeleportPlayer");
+        AssertBool(decision.GetProperty("proposal_legal").GetBoolean()).IsFalse();
+        AssertBool(decision.GetProperty("executed").ValueKind == JsonValueKind.Null).IsTrue();
+        AssertBool(decision.GetProperty("fallback").GetBoolean()).IsFalse();
+        AssertString(decision.GetProperty("rejection").GetString()).IsEqual("unknownaction");
     }
 
     [TestCase]
     public void BoundedPolicy_FallsBackToTheRulePolicyOnRejection()
     {
         var client = new FakeLlmClient(Respond("{\"action\":\"TeleportPlayer\"}"));
+        var telemetry = NewTelemetry();
         var policy = new LlmBoundedPolicy(
-            client, _options, _catalog, NewTelemetry(), _clock.Read, new RulePolicy(() => 0f));
+            client, _options, _catalog, telemetry, _clock.Read, new RulePolicy(() => 0f));
 
         policy.SelectAction(Context());
         DirectorAction? action = policy.SelectAction(Context(time: 1.1));
 
         AssertObject(action).IsSame(_healthPack);
+
+        LlmSessionSummary summary = telemetry.GetSummary();
+        AssertFloat((float)summary.ProposalLegalRate!.Value).IsEqual(0f);
+        AssertFloat((float)summary.ExecutedLegalRate!.Value).IsEqual(1f);
+
+        JsonElement decision = LastDecision();
+        AssertString(decision.GetProperty("proposed").GetString()).IsEqual("TeleportPlayer");
+        AssertBool(decision.GetProperty("proposal_legal").GetBoolean()).IsFalse();
+        AssertString(decision.GetProperty("executed").GetString()).IsEqual("SpawnHealthPack");
+        AssertBool(decision.GetProperty("executed_legal").GetBoolean()).IsTrue();
+        AssertBool(decision.GetProperty("fallback").GetBoolean()).IsTrue();
+        AssertString(decision.GetProperty("rejection").GetString()).IsEqual("unknownaction");
     }
 
     [TestCase]
     public void BoundedPolicy_FallsBackWhenTheCallFails()
     {
         var client = new FakeLlmClient(Fail(), Fail(), Fail());
+        var telemetry = NewTelemetry();
         var policy = new LlmBoundedPolicy(
-            client, _options, _catalog, NewTelemetry(), _clock.Read, new RulePolicy(() => 0f));
+            client, _options, _catalog, telemetry, _clock.Read, new RulePolicy(() => 0f));
 
         policy.SelectAction(Context());
         AssertObject(policy.SelectAction(Context(time: 1.1))).IsSame(_healthPack);
+
+        JsonElement decision = LastDecision();
+        AssertBool(decision.GetProperty("failed").GetBoolean()).IsTrue();
+        AssertBool(decision.GetProperty("proposal_legal").GetBoolean()).IsFalse();
+        AssertString(decision.GetProperty("executed").GetString()).IsEqual("SpawnHealthPack");
+        AssertBool(decision.GetProperty("executed_legal").GetBoolean()).IsTrue();
+        AssertBool(decision.GetProperty("fallback").GetBoolean()).IsTrue();
     }
 
     [TestCase]

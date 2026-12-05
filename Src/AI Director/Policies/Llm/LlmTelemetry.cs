@@ -10,9 +10,16 @@ public sealed class LlmSessionSummary
 
     public int Failures { get; init; }
 
-    public int Proposed { get; init; }
+    /// <summary>Decisions that produced an action id; the denominator of the proposal rate.</summary>
+    public int Proposals { get; init; }
 
-    public int Legal { get; init; }
+    /// <summary>Proposals that passed validation; arm C can execute a legal action after a rejection.</summary>
+    public int ProposalLegal { get; init; }
+
+    /// <summary>Decisions that executed an action, including a fallback after a rejected proposal.</summary>
+    public int Executed { get; init; }
+
+    public int ExecutedLegal { get; init; }
 
     public int DeadlineMisses { get; init; }
 
@@ -22,12 +29,32 @@ public sealed class LlmSessionSummary
 
     public double CostUsd { get; init; }
 
-    public double LegalRate => Proposed > 0 ? (double)Legal / Proposed : 0.0;
+    public double? ProposalLegalRate => Proposals > 0 ? (double)ProposalLegal / Proposals : null;
+
+    public double? ExecutedLegalRate => Executed > 0 ? (double)ExecutedLegal / Executed : null;
 
     public double FailureRate => Calls > 0 ? (double)Failures / Calls : 0.0;
 
     public bool IsFlagged { get; init; }
 }
+
+/// <summary>One decision: what the model proposed, what was executed and whether it was legal.</summary>
+public readonly record struct LlmDecision(
+    string Arm,
+    double GameTime,
+    string StateName,
+    string? ProposedAction,
+    bool ProposalLegal,
+    string? ExecutedAction,
+    bool ExecutedLegal,
+    bool Fallback,
+    LlmRejectionReason Reason,
+    double LatencyMs,
+    bool DeadlineMiss,
+    int PromptTokens,
+    int CompletionTokens,
+    int Retries,
+    bool Failed);
 
 /// <summary>
 /// JSONL telemetry for one arm of one session: every decision (latency, tokens, cost, legality,
@@ -43,8 +70,10 @@ public sealed class LlmTelemetry
 
     private int _calls;
     private int _failures;
-    private int _proposed;
-    private int _legal;
+    private int _proposals;
+    private int _proposalLegal;
+    private int _executed;
+    private int _executedLegal;
     private int _deadlineMisses;
     private int _samples;
     private long _promptTokens;
@@ -60,52 +89,51 @@ public sealed class LlmTelemetry
 
     public string SessionId => _sessionId;
 
-    public void RecordDecision(
-        string arm,
-        double gameTime,
-        string stateName,
-        string? proposedAction,
-        string? executedAction,
-        bool legal,
-        LlmRejectionReason reason,
-        double latencyMs,
-        bool deadlineMiss,
-        int promptTokens,
-        int completionTokens,
-        int retries,
-        bool failed)
+    public void RecordDecision(LlmDecision decision)
     {
-        double cost = ((promptTokens / 1_000_000.0) * _options.InputCostPerMillionTokensUsd)
-                    + ((completionTokens / 1_000_000.0) * _options.OutputCostPerMillionTokensUsd);
+        double cost = ((decision.PromptTokens / 1_000_000.0) * _options.InputCostPerMillionTokensUsd)
+                    + ((decision.CompletionTokens / 1_000_000.0) * _options.OutputCostPerMillionTokensUsd);
 
         lock (_gate)
         {
             _calls++;
-            if (failed) _failures++;
-            if (proposedAction != null) _proposed++;
-            if (legal) _legal++;
-            if (deadlineMiss) _deadlineMisses++;
-            _promptTokens += promptTokens;
-            _completionTokens += completionTokens;
+            if (decision.Failed) _failures++;
+            if (decision.ProposedAction != null)
+            {
+                _proposals++;
+                if (decision.ProposalLegal) _proposalLegal++;
+            }
+
+            if (decision.ExecutedAction != null)
+            {
+                _executed++;
+                if (decision.ExecutedLegal) _executedLegal++;
+            }
+
+            if (decision.DeadlineMiss) _deadlineMisses++;
+            _promptTokens += decision.PromptTokens;
+            _completionTokens += decision.CompletionTokens;
             _costUsd += cost;
 
             Append(new
             {
                 type = "decision",
                 session = _sessionId,
-                arm,
-                game_time = Math.Round(gameTime, 3),
-                state = stateName,
-                proposed = proposedAction,
-                executed = executedAction,
-                legal,
-                rejection = reason == LlmRejectionReason.None ? null : reason.ToString().ToLowerInvariant(),
-                latency_ms = Math.Round(latencyMs, 1),
-                deadline_miss = deadlineMiss,
-                prompt_tokens = promptTokens,
-                completion_tokens = completionTokens,
-                retries,
-                failed,
+                arm = decision.Arm,
+                game_time = Math.Round(decision.GameTime, 3),
+                state = decision.StateName,
+                proposed = decision.ProposedAction,
+                proposal_legal = decision.ProposalLegal,
+                executed = decision.ExecutedAction,
+                executed_legal = decision.ExecutedLegal,
+                fallback = decision.Fallback,
+                rejection = decision.Reason == LlmRejectionReason.None ? null : decision.Reason.ToString().ToLowerInvariant(),
+                latency_ms = Math.Round(decision.LatencyMs, 1),
+                deadline_miss = decision.DeadlineMiss,
+                prompt_tokens = decision.PromptTokens,
+                completion_tokens = decision.CompletionTokens,
+                retries = decision.Retries,
+                failed = decision.Failed,
                 cost_usd = Math.Round(cost, 6)
             });
         }
@@ -141,8 +169,10 @@ public sealed class LlmTelemetry
                 SessionId = _sessionId,
                 Calls = _calls,
                 Failures = _failures,
-                Proposed = _proposed,
-                Legal = _legal,
+                Proposals = _proposals,
+                ProposalLegal = _proposalLegal,
+                Executed = _executed,
+                ExecutedLegal = _executedLegal,
                 DeadlineMisses = _deadlineMisses,
                 PromptTokens = _promptTokens,
                 CompletionTokens = _completionTokens,
@@ -164,9 +194,12 @@ public sealed class LlmTelemetry
                 arm,
                 calls = summary.Calls,
                 failures = summary.Failures,
-                proposed = summary.Proposed,
-                legal = summary.Legal,
-                legal_rate = Math.Round(summary.LegalRate, 4),
+                proposals = summary.Proposals,
+                proposal_legal = summary.ProposalLegal,
+                proposal_legal_rate = RoundRate(summary.ProposalLegalRate),
+                executed = summary.Executed,
+                executed_legal = summary.ExecutedLegal,
+                executed_legal_rate = RoundRate(summary.ExecutedLegalRate),
                 failure_rate = Math.Round(summary.FailureRate, 4),
                 deadline_misses = summary.DeadlineMisses,
                 prompt_tokens = summary.PromptTokens,
@@ -176,6 +209,8 @@ public sealed class LlmTelemetry
             });
         }
     }
+
+    private static double? RoundRate(double? value) => value is double rate ? Math.Round(rate, 4) : null;
 
     private void Append(object record)
     {

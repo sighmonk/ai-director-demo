@@ -119,7 +119,7 @@ thread.
 | `action` | Successful Director action | `t`, `name`, `cost`, points |
 | `perturbation` | Once at 300 s | `t`, `health_loss_fraction`, `damage`, `hp_before`, `hp_after`, `horde_requested`, `horde_spawned` |
 | `death` | Player death | `t` |
-| `decision` | Arms B/C, per provider call | `game_time`, `state`, `proposed`, `executed`, `legal`, `rejection`, `latency_ms`, `deadline_miss`, `prompt_tokens`, `completion_tokens`, `retries`, `failed`, `cost_usd` |
+| `decision` | Arms B/C, per provider call | `game_time`, `state`, `proposed`, `proposal_legal`, `executed`, `executed_legal`, `fallback`, `rejection`, `latency_ms`, `deadline_miss`, `prompt_tokens`, `completion_tokens`, `retries`, `failed`, `cost_usd` |
 | `state_sample` | Arms B/C, at most 50 | `game_time`, `prompt`, `state` — for the offline agreement measurement |
 | `session_summary` | Last record | See below |
 | `error` | Arm could not be configured | `message` |
@@ -148,10 +148,19 @@ arm `S`, `ratio`, `state`, `u_flow`, `mae_r`, `switch_min`, `waste` and `t_rec` 
 For arms B/C the summary carries the reliability counters:
 
 ```json
-"llm":{"calls":24,"failures":0,"proposed":24,"legal":10,"legal_rate":0.4167,
-       "failure_rate":0.0,"deadline_misses":0,"prompt_tokens":21600,
-       "completion_tokens":192,"cost_usd":0.00671,"flagged":false}
+"llm":{"calls":24,"failures":0,"proposals":24,"proposal_legal":10,
+       "proposal_legal_rate":0.4167,"executed":10,"executed_legal":10,
+       "executed_legal_rate":1.0,"failure_rate":0.0,"deadline_misses":0,
+       "prompt_tokens":21600,"completion_tokens":192,"cost_usd":0.00671,
+       "flagged":false}
 ```
+
+`proposal_legal_rate` is the share of parsed proposals that passed validation.
+`executed_legal_rate` is the share of executed actions that were legal. The two differ in arm C:
+a rejected proposal falls back to the rule policy, so `proposal_legal_rate` can be below 1 while
+`executed_legal_rate` stays at 1. A rate is `null` when its denominator is zero, and the matching
+`decision` record marks such an execution with `fallback = true` and carries both the rejected
+`proposed` id and the `executed` id.
 
 `failures` counts every decision that produced no usable response, including a request abandoned
 after `LlmPolicyOptions.RequestTimeoutSeconds` (30 s by default). A timed-out decision is a

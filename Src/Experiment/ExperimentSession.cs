@@ -342,9 +342,12 @@ public partial class ExperimentSession : Node
         {
             calls = summary.Calls,
             failures = summary.Failures,
-            proposed = summary.Proposed,
-            legal = summary.Legal,
-            legal_rate = Math.Round(summary.LegalRate, 4),
+            proposals = summary.Proposals,
+            proposal_legal = summary.ProposalLegal,
+            proposal_legal_rate = RoundRate(summary.ProposalLegalRate),
+            executed = summary.Executed,
+            executed_legal = summary.ExecutedLegal,
+            executed_legal_rate = RoundRate(summary.ExecutedLegalRate),
             failure_rate = Math.Round(summary.FailureRate, 4),
             deadline_misses = summary.DeadlineMisses,
             prompt_tokens = summary.PromptTokens,
@@ -395,6 +398,8 @@ public partial class ExperimentSession : Node
         _bot?.SetPhysicsProcess(false);
         GetTree().Quit(0);
     }
+
+    private static double? RoundRate(double? value) => value is double rate ? Math.Round(rate, 4) : null;
 
     private double? HealthRatio()
     {
