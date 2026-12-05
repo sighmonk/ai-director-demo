@@ -114,7 +114,7 @@ public partial class ExperimentSession : Node
         {
             LlmPolicyOptions llmOptions = options.BuildLlmOptions();
             _llmTelemetry = new LlmTelemetry(llmOptions, options.SessionId);
-            DeepSeekLlmClient client = DeepSeekLlmClient.FromEnvironment();
+            DeepSeekLlmClient client = DeepSeekLlmClient.FromEnvironment(sessionId: options.SessionId);
             var catalog = new LlmActionCatalog(director.Actions);
 
             if (options.Arm == ExperimentArm.B)

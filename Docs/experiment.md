@@ -31,6 +31,13 @@ and the JSONL artefact it produces; the statistics are computed later from the r
 The config is parsed once per process. Its SHA-256 hash is written to `session_start`, so a log can
 be traced back to the exact manifest.
 
+The pinned model is `deepseek-v4.1-flash` (`DeepSeek V4.1 Flash 1017`) served by OpenCode Go at
+`https://opencode.ai/inference/go/openai/v1`. Every request carries `User-Agent: ai-director-demo/0.1`
+and `x-opencode-session: <arm>-<bot>-<seed>`; the endpoint rejects requests without a session id.
+Token prices in the config are the provider's peak rates ($0.30 / 1M input, $1.20 / 1M output), so
+the reported cost is an upper bound; off-peak the base rate is half. The subscription's monthly pool
+is shared across models, with a 20% cap per 5 hours and 50% per week.
+
 ## Running
 
 ```powershell
@@ -199,9 +206,9 @@ TestResults/experiment/
 - Arms B/C depend on provider latency and on the model returning the same answer for the same
   prompt; temperature 0 reduces, but does not guarantee, determinism. Game-side replay is exact
   once the decisions are known.
-- The runner reports the recorded token prices; the config uses the provider's peak `deepseek-flash`
-  rates. Off-peak billing is lower, and the price table must be updated when the pinned model
-  changes.
+- The runner reports the recorded token prices; the config uses the provider's peak
+  `deepseek-v4.1-flash` rates, so the cost is a conservative upper bound. The price table must be
+  updated when the pinned model changes.
 - Resume is session-level: an interrupted session is replayed from its seed, not from an internal
   checkpoint.
 - The clock in `latency_ms` is wall-clock; a faster-than-real-time session does not tell whether the
