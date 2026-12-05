@@ -26,7 +26,14 @@ and the JSONL artefact it produces; the statistics are computed later from the r
 | `perturbation.healthLossFraction` | Maximum-HP loss at the perturbation (0.4) |
 | `perturbation.hordeSize` | Number of enemies in the fixed horde (10) |
 | `arms` / `bots` / `seeds` | The full matrix (4 × 4 × 25 = 400 sessions) |
-| `llm` | Pinned model id and version, temperature, token cap, decision cadence, deadline, request timeout, retries, failure-flag rate and token prices |
+| `llm` | Pinned model id and version, temperature, completion budget, decision cadence, deadline, request timeout, retries, failure-flag rate and token prices |
+
+The pinned model reasons before it answers, and those reasoning tokens are part of the completion
+budget. With the real prompt, `max_tokens` 64 and 256 return empty content (`finish_reason` =
+`length`), 512 returns the JSON action after 421 completion tokens, and `reasoning_effort` /
+`reasoning.effort` are ignored by the endpoint. The config therefore uses 1024 and validation
+rejects anything below 512. Unused budget is not billed; the cost is the ~421 generated tokens per
+decision.
 
 The config is parsed once per process. Its SHA-256 hash is written to `session_start`, so a log can
 be traced back to the exact manifest.

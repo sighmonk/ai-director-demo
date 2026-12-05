@@ -114,7 +114,7 @@ that do not use the header ignore it.
 | `DEEPSEEK_MODEL` | Model id for the non-experiment path (default `deepseek-chat`); the experiment pins `deepseek-v4.1-flash` in `Experiments/experiment.json` |
 | `DEEPSEEK_BASE_URL` | Endpoint base (default `https://api.deepseek.com`; the experiment uses `https://opencode.ai/inference/go/openai/v1`) |
 | `DEEPSEEK_INPUT_USD_PER_MTOK` / `DEEPSEEK_OUTPUT_USD_PER_MTOK` | Prices used for cost accounting |
-| `DEEPSEEK_MAX_OUTPUT_TOKENS` | Response cap (default 64) |
+| `DEEPSEEK_MAX_OUTPUT_TOKENS` | Completion budget (default 1024). A reasoning model spends tokens on reasoning before the JSON answer, so a small budget returns empty content |
 | `DEEPSEEK_REQUEST_TIMEOUT_S` | Whole-decision timeout safety net in seconds (default 30) |
 
 `.env.example` lists the variables; the real `.env` stays local. Nothing in the game constructs a

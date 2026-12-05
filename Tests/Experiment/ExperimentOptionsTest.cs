@@ -37,7 +37,7 @@ public partial class ExperimentOptionsTest
                 "model": "deepseek-flash",
                 "modelVersion": "DeepSeek-V4.1-Flash-1017",
                 "temperature": 0,
-                "maxOutputTokens": 64,
+                "maxOutputTokens": 1024,
                 "decisionCadenceSeconds": 4,
                 "decisionDeadlineSeconds": 0.5,
                 "maxRetries": 2,
@@ -150,7 +150,7 @@ public partial class ExperimentOptionsTest
 
         AssertString(llm.Model).IsEqual("deepseek-flash");
         AssertFloat((float)llm.Temperature).IsEqual(0f);
-        AssertInt(llm.MaxOutputTokens).IsEqual(64);
+        AssertInt(llm.MaxOutputTokens).IsEqual(1024);
         AssertFloat((float)llm.DecisionCadenceSeconds).IsEqual(4f);
         AssertFloat((float)llm.DecisionDeadlineSeconds).IsEqual(0.5f);
         AssertInt(llm.MaxRetries).IsEqual(2);
