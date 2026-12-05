@@ -10,6 +10,12 @@ public sealed class LlmPolicyOptions
     public const string DefaultModel = "deepseek-chat";
     public const string DefaultBaseUrl = "https://api.deepseek.com";
 
+    /// <summary>
+    /// A reasoning model spends completion tokens on reasoning before the JSON answer; a 64-token
+    /// budget returns empty content on this provider.
+    /// </summary>
+    public const int DefaultMaxOutputTokens = 1024;
+
     /// <summary>Identifies the game to providers that reject generic HTTP-library user agents.</summary>
     public const string DefaultUserAgent = "ai-director-demo/0.1";
 
@@ -17,7 +23,7 @@ public sealed class LlmPolicyOptions
 
     public double Temperature { get; init; }
 
-    public int MaxOutputTokens { get; init; } = 64;
+    public int MaxOutputTokens { get; init; } = DefaultMaxOutputTokens;
 
     /// <summary>At most one call per this many game seconds, and only outside Maintain.</summary>
     public double DecisionCadenceSeconds { get; init; } = 4.0;
@@ -49,7 +55,7 @@ public sealed class LlmPolicyOptions
         {
             Model = ReadString("DEEPSEEK_MODEL") ?? DefaultModel,
             Temperature = 0.0,
-            MaxOutputTokens = ReadInt("DEEPSEEK_MAX_OUTPUT_TOKENS") ?? 64,
+            MaxOutputTokens = ReadInt("DEEPSEEK_MAX_OUTPUT_TOKENS") ?? DefaultMaxOutputTokens,
             RequestTimeoutSeconds = ReadDouble("DEEPSEEK_REQUEST_TIMEOUT_S") ?? 30.0,
             InputCostPerMillionTokensUsd = ReadDouble("DEEPSEEK_INPUT_USD_PER_MTOK") ?? 0.0,
             OutputCostPerMillionTokensUsd = ReadDouble("DEEPSEEK_OUTPUT_USD_PER_MTOK") ?? 0.0,

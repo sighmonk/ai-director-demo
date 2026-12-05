@@ -19,7 +19,7 @@
     "model": "deepseek-v4.1-flash",
     "modelVersion": "DeepSeek V4.1 Flash 1017",
     "temperature": 0.0,
-    "maxOutputTokens": 64,
+    "maxOutputTokens": 1024,
     "decisionCadenceSeconds": 4.0,
     "decisionDeadlineSeconds": 0.5,
     "requestTimeoutSeconds": 30.0,

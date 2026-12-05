@@ -23,7 +23,7 @@ public partial class ExperimentConfigTest
             "model": "deepseek-flash",
             "modelVersion": "DeepSeek-V4.1-Flash-1017",
             "temperature": 0,
-            "maxOutputTokens": 64,
+            "maxOutputTokens": 1024,
             "decisionCadenceSeconds": 4,
             "decisionDeadlineSeconds": 0.5,
             "requestTimeoutSeconds": 30,
@@ -51,6 +51,17 @@ public partial class ExperimentConfigTest
         AssertString(config.Llm.ModelVersion).IsEqual("DeepSeek-V4.1-Flash-1017");
         AssertFloat((float)config.Llm.RequestTimeoutSeconds).IsEqual(30f);
         AssertFloat((float)config.Perturbation.HealthLossFraction).IsEqual(0.4f);
+    }
+
+    [TestCase]
+    public void Parse_OutputBudgetBelowTheReasoningFloor_ReturnsAnError()
+    {
+        string json = ValidConfig.Replace("\"maxOutputTokens\": 1024", "\"maxOutputTokens\": 64");
+
+        ExperimentConfig? config = ExperimentConfig.Parse(json, out string? error);
+
+        AssertObject(config).IsNull();
+        AssertString(error).Contains("llm.maxOutputTokens must be at least 512");
     }
 
     [TestCase]

@@ -49,7 +49,11 @@ public sealed class ExperimentLlmConfig
 
     public double Temperature { get; set; }
 
-    public int MaxOutputTokens { get; set; } = 64;
+    /// <summary>
+    /// Completion budget. A reasoning model spends tokens on reasoning before the JSON answer, so a
+    /// small budget returns empty content; 512 is the minimum accepted, 1024 leaves headroom.
+    /// </summary>
+    public int MaxOutputTokens { get; set; } = 1024;
 
     public double DecisionCadenceSeconds { get; set; } = 4.0;
 
@@ -194,6 +198,10 @@ public sealed class ExperimentConfig
         if (string.IsNullOrWhiteSpace(Llm.Model)) errors.Add("llm.model must be set");
         if (Llm.Temperature < 0) errors.Add("llm.temperature must not be negative");
         if (Llm.MaxOutputTokens <= 0) errors.Add("llm.maxOutputTokens must be positive");
+        if (Llm.MaxOutputTokens < 512)
+        {
+            errors.Add("llm.maxOutputTokens must be at least 512: reasoning tokens are spent before the JSON answer");
+        }
         if (Llm.DecisionCadenceSeconds <= 0) errors.Add("llm.decisionCadenceSeconds must be positive");
         if (Llm.DecisionDeadlineSeconds <= 0) errors.Add("llm.decisionDeadlineSeconds must be positive");
         if (Llm.RequestTimeoutSeconds <= 0) errors.Add("llm.requestTimeoutSeconds must be positive");
