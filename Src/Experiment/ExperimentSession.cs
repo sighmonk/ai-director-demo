@@ -25,7 +25,24 @@ public partial class ExperimentSession : Node
     private float _generatedBaseline;
     private float _spentBaseline;
 
+    private readonly System.Diagnostics.Stopwatch _paceClock = System.Diagnostics.Stopwatch.StartNew();
+    private bool _pacing;
+    private double _paceStartMs;
+    private long _pacedFrames;
+
     public bool IsActive => _options != null;
+
+    /// <summary>
+    /// Milliseconds to sleep so <paramref name="frame"/> starts on its real-time slot at
+    /// <paramref name="stepHz"/>. Returns 0 when the frame is already late or the step is invalid.
+    /// </summary>
+    public static double PaceDelayMs(long frame, double elapsedMs, int stepHz)
+    {
+        if (stepHz <= 0 || frame < 0) return 0;
+
+        double delay = (frame * 1000.0 / stepHz) - elapsedMs;
+        return delay > 0 ? delay : 0;
+    }
 
     public void Configure(ExperimentOptions options, Director director)
     {
@@ -70,6 +87,8 @@ public partial class ExperimentSession : Node
         if (_options == null || _telemetry == null || _metrics == null) return;
         if (_finished) return;
 
+        PaceToRealTime();
+
         double time = GameTime;
 
         if (!_perturbed && time >= _options.Config.Perturbation.Seconds)
@@ -92,6 +111,28 @@ public partial class ExperimentSession : Node
         {
             Finish(censored: true);
         }
+    }
+
+    /// <summary>
+    /// <c>--fixed-fps</c> disables real-time synchronisation, so a 600 s LLM session would finish in
+    /// about 30 s and every provider call would answer a state hundreds of game seconds old. Hold the
+    /// wall clock at the fixed step for the LLM arms only; S and A stay fast-forward.
+    /// </summary>
+    private void PaceToRealTime()
+    {
+        if (_options == null || !_options.Arm.IsLlm()) return;
+
+        double now = _paceClock.Elapsed.TotalMilliseconds;
+        if (!_pacing)
+        {
+            _pacing = true;
+            _paceStartMs = now;
+            return;
+        }
+
+        double delay = PaceDelayMs(_pacedFrames, now - _paceStartMs, _options.StepHz);
+        _pacedFrames++;
+        if (delay >= 1.0) OS.DelayMsec((int)Math.Round(delay));
     }
 
     public override void _ExitTree()
