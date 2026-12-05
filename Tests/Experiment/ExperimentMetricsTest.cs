@@ -86,14 +86,63 @@ public partial class ExperimentMetricsTest
     }
 
     [TestCase]
-    public void Compute_WasteIsTheUnspentShareOfGeneratedPoints()
+    public void Compute_UnspentRateKeepsTheOldDiagnostic()
     {
         var metrics = new ExperimentMetrics(0.0);
         metrics.AddWindow(1.0, 1.0f, "Maintain");
 
         ExperimentMetricsResult result = metrics.Compute(10.0, 10f, 4f);
 
-        AssertFloat((float)result.Waste!.Value).IsEqual(0.6f);
+        AssertFloat((float)result.UnspentRate!.Value).IsEqual(0.6f);
+        AssertObject(result.Waste).IsNull();
+    }
+
+    [TestCase]
+    public void Compute_WasteIsZeroWhenEverySpendablePointIsSpent()
+    {
+        var metrics = new ExperimentMetrics(0.0);
+        metrics.AddWindow(1.0, 1.0f, "Maintain");
+
+        ExperimentMetricsResult result = metrics.Compute(10.0, 10f, 10f, 10f, 10f);
+
+        AssertFloat((float)result.Waste!.Value).IsEqual(0f);
+    }
+
+    [TestCase]
+    public void Compute_WasteIsOneWhenEverySpendablePointIsCooldownBlocked()
+    {
+        var metrics = new ExperimentMetrics(0.0);
+        metrics.AddWindow(1.0, 1.0f, "Maintain");
+
+        ExperimentMetricsResult result = metrics.Compute(10.0, 10f, 0f, 10f, 10f);
+
+        AssertFloat((float)result.Waste!.Value).IsEqual(1f);
+    }
+
+    [TestCase]
+    public void Compute_WasteCapsBlockedPointsByWhatStayedUnspent()
+    {
+        var metrics = new ExperimentMetrics(0.0);
+        metrics.AddWindow(1.0, 1.0f, "Maintain");
+
+        // Half the spendable points were spent later, so only half of them can count as waste.
+        ExperimentMetricsResult result = metrics.Compute(10.0, 10f, 5f, 10f, 10f);
+
+        AssertFloat((float)result.Waste!.Value).IsEqual(0.5f);
+    }
+
+    [TestCase]
+    public void Compute_WasteIsNullWithoutSpendablePoints()
+    {
+        var metrics = new ExperimentMetrics(0.0);
+        metrics.AddWindow(1.0, 1.0f, "Maintain");
+
+        // Generated points below the cheapest action cost are never spendable, so S and early
+        // sessions report null rather than a misleading zero.
+        ExperimentMetricsResult result = metrics.Compute(10.0, 4f, 0f, 0f, 0f);
+
+        AssertObject(result.Waste).IsNull();
+        AssertFloat((float)result.UnspentRate!.Value).IsEqual(1f);
     }
 
     [TestCase]

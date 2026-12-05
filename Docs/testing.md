@@ -61,7 +61,11 @@ All tests live in `Tests/` and total **221 tests**.
 | `LlmTelemetryTest` | 5 | JSONL decisions, legal rate, 5 % flag, sample cap, session summary |
 | `ExperimentConfigTest` | 6 | Config schema, arms/bots/seeds, perturbation bounds, malformed JSON |
 | `ExperimentOptionsTest` | 9 | One-session command line, config membership, seconds override, LLM option mapping |
-| `ExperimentMetricsTest` | 10 | Warmup dropout, flow share, MAE, switches, action entropy, waste, recovery and censoring |
+| `ExperimentMetricsTest` | 14 | Warmup dropout, flow share, MAE, switches, action entropy, cooldown waste and the unspent diagnostic, recovery and censoring |
+| `ExperimentSessionPacingTest` | 5 | Real-time frame pacing maths: on-time, late and disabled step rates |
+| `CooldownWasteTest` | 5 | Spendable share above the cheapest cost, cooldown blocking, one ready action, unchanged balances |
+| `ObservationModeTest` | 7 | Static arm evaluates without regulating, calibration stays off, normal play unchanged |
+| `LlmClientHeadersTest` | 4 | Provider endpoint, user agent, session id, stable default session, key never in the body |
 | `ExperimentTelemetryTest` | 2 | Per-session truncation and JSONL appends |
 | `DungeonMutatorWiringTest` | 1 | Mutator node present in the dungeon scene |
 
