@@ -37,14 +37,17 @@ public partial class HealthComponent : Node2D
         }
     }
 
-	public void TakeDamage(float damage)
+	public void TakeDamage(float damage, bool ignoreInvincibility = false)
 	{
-        if (_isInvincible) return;
-
-        if (HasInvincibilityFrames && _invincibilityTimer != null)
+        if (!ignoreInvincibility)
         {
-            _isInvincible = true;
-            _invincibilityTimer.Start();
+            if (_isInvincible) return;
+
+            if (HasInvincibilityFrames && _invincibilityTimer != null)
+            {
+                _isInvincible = true;
+                _invincibilityTimer.Start();
+            }
         }
 
 		CurrentHealth -= damage;

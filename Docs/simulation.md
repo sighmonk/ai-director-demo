@@ -52,12 +52,17 @@ reduces crowd avoidance. The sandbagger therefore plays below its skill until
 
 ## Determinism
 
-- Calibration runs headless with `--fixed-fps 60`, i.e. a fixed 1/60 physics step without real-time
-  synchronisation.
+- Calibration and experiment sessions run headless with `--fixed-fps 60`, i.e. a fixed 1/60 process
+  step without real-time synchronisation.
 - Seeds: dungeon (`DungeonGenerator.Seed`), enemy spawning (`EnemyManager.Seed`), pickups
   (`PickupManager.Seed`), bot aim (`SimulationBot.Bind(seed)`) and the Director policy
   (`Director.SelectionSeed`).
+- In an experiment run, natural waves and Director-induced spawns use separate per-event streams
+  derived from the seed. Director actions therefore cannot shift the natural wave sequence, so the
+  same seed keeps the same map and base wave schedule across arms.
 - One session runs in its own Godot process, so autoload state never leaks between seeds.
+
+The four-arm matrix and the JSONL records are described in [experiment.md](experiment.md).
 
 ## Static arm S
 
