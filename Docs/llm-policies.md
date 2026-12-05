@@ -57,7 +57,10 @@ ready. `Director.Actions` exposes the action nodes used to build the catalog.
 4. the action can execute now (point budget and cooldown).
 
 Rejection reasons: `malformed`, `unknownaction`, `noteligible`, `cost`, `cooldown`. Arm B records
-the reason and does nothing; arm C records it and returns the rule policy's pick.
+the reason and does nothing; arm C records it and returns the rule policy's pick. In arm C the
+decision record keeps the rejected proposal and the executed fallback action together
+(`proposed` / `executed`, `proposal_legal = false`, `fallback = true`), so every execution can be
+joined back to the decision that caused it.
 
 ## Telemetry
 
@@ -67,10 +70,16 @@ Decision record:
 
 ```json
 {"type":"decision","session":"...","arm":"LlmBounded","game_time":123.4,"state":"Reduce",
- "proposed":"SpawnHealthPack","executed":"SpawnHealthPack","legal":true,"rejection":null,
- "latency_ms":412.7,"deadline_miss":false,"prompt_tokens":812,"completion_tokens":9,
- "retries":0,"failed":false,"cost_usd":0.000021}
+ "proposed":"SpawnHealthPack","proposal_legal":true,
+ "executed":"SpawnHealthPack","executed_legal":true,"fallback":false,
+ "rejection":null,"latency_ms":412.7,"deadline_miss":false,"prompt_tokens":812,
+ "completion_tokens":9,"retries":0,"failed":false,"cost_usd":0.000021}
 ```
+
+`proposal_legal` describes the proposal; `executed_legal` describes the action the policy returned
+and is checked against the eligible candidates rather than assumed. `fallback` is true when the
+execution did not come from a legal proposal (a rejected proposal or a failed call). `executed` is
+`null` when nothing ran.
 
 Agreement sample (at most 50 per session): `state_sample` with the canonical prompt and state for
 the offline five-repetition agreement measurement.
@@ -79,12 +88,17 @@ Session summary (written by the runner; in an experiment run it is the combined
 `session_summary` record with a nested `llm` object):
 
 ```json
-{"type":"session_summary","legal_rate":1.0,"failure_rate":0.0,"deadline_misses":2,
- "prompt_tokens":... ,"completion_tokens":...,"cost_usd":...,"flagged":false}
+{"type":"session_summary","proposals":24,"proposal_legal":10,"proposal_legal_rate":0.4167,
+ "executed":10,"executed_legal":10,"executed_legal_rate":1.0,"failure_rate":0.0,
+ "deadline_misses":2,"prompt_tokens":... ,"completion_tokens":...,"cost_usd":...,
+ "flagged":false}
 ```
 
-`LlmSessionSummary` exposes `Calls`, `Failures`, `Proposed`, `Legal`, `DeadlineMisses`,
-`PromptTokens`, `CompletionTokens`, `CostUsd`, `LegalRate`, `FailureRate` and `IsFlagged`.
+`LlmSessionSummary` exposes `Calls`, `Failures`, `Proposals`, `ProposalLegal`, `Executed`,
+`ExecutedLegal`, `DeadlineMisses`, `PromptTokens`, `CompletionTokens`, `CostUsd`,
+`ProposalLegalRate`, `ExecutedLegalRate`, `FailureRate` and `IsFlagged`. Both rates are `null`
+when their denominator is zero; `LegalRate` is gone, so an analysis script must use
+`proposal_legal_rate` for proposal validity and `executed_legal_rate` for what actually ran.
 
 ## DeepSeek configuration
 

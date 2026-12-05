@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -115,10 +116,9 @@ public abstract class LlmPolicyBase : IActionPolicy
 
         if (result.Failed)
         {
-            Telemetry.RecordDecision(
-                Name, context.CurrentTime, context.StateName, null, null, false,
-                LlmRejectionReason.Malformed, result.LatencyMs, deadlineMiss, 0, 0, result.Retries, true);
             action = OnFailedCall(context);
+            RecordDecision(context, null, false, action, action != null, LlmRejectionReason.Malformed,
+                result, deadlineMiss, 0, 0, failed: true);
             return true;
         }
 
@@ -131,10 +131,8 @@ public abstract class LlmPolicyBase : IActionPolicy
             DirectorAction? candidate = LlmActionValidator.FindCandidate(context, validation.ActionId!);
             if (candidate != null && candidate.CanExecute(context.AvailablePoints, context.CurrentTime))
             {
-                Telemetry.RecordDecision(
-                    Name, context.CurrentTime, context.StateName, validation.ActionId, candidate.Name, true,
-                    LlmRejectionReason.None, result.LatencyMs, deadlineMiss, promptTokens, completionTokens,
-                    result.Retries, false);
+                RecordDecision(context, validation.ActionId, true, candidate, true, LlmRejectionReason.None,
+                    result, deadlineMiss, promptTokens, completionTokens, failed: false);
                 action = candidate;
                 return true;
             }
@@ -143,13 +141,46 @@ public abstract class LlmPolicyBase : IActionPolicy
                 LlmRejectionReason.NotEligible, "the action is no longer eligible", validation.ActionId);
         }
 
-        Telemetry.RecordDecision(
-            Name, context.CurrentTime, context.StateName, validation.ActionId, null, false,
-            validation.Reason, result.LatencyMs, deadlineMiss, promptTokens, completionTokens,
-            result.Retries, false);
         action = OnInvalidProposal(context, validation);
+        RecordDecision(context, validation.ActionId, false, action, IsLegal(action, context), validation.Reason,
+            result, deadlineMiss, promptTokens, completionTokens, failed: false);
         return true;
     }
+
+    private void RecordDecision(
+        ActionSelectionContext context,
+        string? proposedAction,
+        bool proposalLegal,
+        DirectorAction? executedAction,
+        bool executedLegal,
+        LlmRejectionReason reason,
+        LlmCallResult result,
+        bool deadlineMiss,
+        int promptTokens,
+        int completionTokens,
+        bool failed)
+    {
+        Telemetry.RecordDecision(new LlmDecision(
+            Name,
+            context.CurrentTime,
+            context.StateName,
+            proposedAction,
+            proposalLegal,
+            executedAction?.Name,
+            executedLegal,
+            Fallback: executedAction != null && !proposalLegal,
+            reason,
+            result.LatencyMs,
+            deadlineMiss,
+            promptTokens,
+            completionTokens,
+            result.Retries,
+            failed));
+    }
+
+    /// <summary>The executed action must be one the validator would accept, not assume it is.</summary>
+    private static bool IsLegal(DirectorAction? action, ActionSelectionContext context)
+        => action != null && context.Candidates.Contains(action);
 
     private async Task<LlmCallResult> RunWithRetriesAsync(string prompt)
     {
