@@ -34,6 +34,10 @@ public partial class EnemyManager : Node
     private AStarGrid2D _astar;
     private Timer _spawnTimer;
     private RandomNumberGenerator _rng = new RandomNumberGenerator();
+    private ulong _spawnSeed;
+    private ulong _naturalSpawnCounter;
+    private ulong _directorSpawnCounter;
+    private bool _deterministicSpawnStreams;
     
     // Director action modifiers (decay over time)
     private float _spawnRateMultiplier = 1.0f;
@@ -41,7 +45,13 @@ public partial class EnemyManager : Node
 
     public override void _Ready()
     {
-        ulong seed = CalibrationOptions.Current != null ? (ulong)CalibrationOptions.Current.Seed : Seed;
+        ulong seed = ExperimentOptions.Current != null
+            ? (ulong)ExperimentOptions.Current.Seed
+            : CalibrationOptions.Current != null
+                ? (ulong)CalibrationOptions.Current.Seed
+                : Seed;
+        _spawnSeed = seed;
+        _deterministicSpawnStreams = ExperimentOptions.Current != null;
         if (seed != 0) _rng.Seed = seed;
 
         _currentSpawnInterval = BaseSpawnInterval;
@@ -257,7 +267,7 @@ public partial class EnemyManager : Node
             GD.Print("[EnemyManager] Cannot force spawn: Missing dependencies.");
             return null;
         }
-        return TrySpawnEnemy();
+        return TrySpawnEnemy(director: true);
     }
 
     /// <summary>Spawns one enemy of the given scene at an exact world position.</summary>
@@ -267,16 +277,114 @@ public partial class EnemyManager : Node
         return SpawnEnemy(scene, position);
     }
 
-    private Enemy TrySpawnEnemy()
+    /// <summary>
+    /// Spawns a fixed perturbation horde around the player. Count, relative positions and enemy
+    /// types are derived only from <paramref name="seed"/>, so every arm receives the same horde.
+    /// </summary>
+    public int SpawnFixedHorde(int count, ulong seed)
+    {
+        if (count <= 0 || _worldTileMap == null || GameManager.Instance.Player == null || EnemyScenes.Count == 0)
+        {
+            return 0;
+        }
+
+        var rng = new RandomNumberGenerator { Seed = seed == 0 ? 1UL : seed };
+        Vector2 center = GameManager.Instance.Player.GlobalPosition;
+        float baseAngle = rng.RandfRange(0f, Mathf.Tau);
+        float distanceStep = (MaxSpawnRadius - MinSpawnRadius) / 2f;
+        int spawned = 0;
+
+        for (int i = 0; i < count; i++)
+        {
+            float angle = baseAngle + (i * Mathf.Tau / count);
+            float distance = MinSpawnRadius + distanceStep * (i % 3);
+            Vector2 spawnPos = center + Vector2.FromAngle(angle) * distance;
+            Vector2I cell = WorldToCell(spawnPos);
+
+            if (!IsFloorCell(cell) && !TryFindFloorCell(cell, 12, out cell) &&
+                !TryGetRandomFloorCellAround(center, rng, out cell))
+            {
+                continue;
+            }
+
+            PackedScene scene = EnemyScenes[i % EnemyScenes.Count];
+            if (SpawnEnemyAt(scene, CellCenterGlobal(cell)) != null) spawned++;
+        }
+
+        return spawned;
+    }
+
+    private bool TryGetRandomFloorCellAround(Vector2 center, RandomNumberGenerator rng, out Vector2I floorCell)
+    {
+        floorCell = default;
+        for (int attempt = 0; attempt < 50; attempt++)
+        {
+            float angle = rng.RandfRange(0f, Mathf.Tau);
+            float distance = rng.RandfRange(MinSpawnRadius, MaxSpawnRadius);
+            Vector2I candidate = WorldToCell(center + Vector2.FromAngle(angle) * distance);
+            if (!IsFloorCell(candidate)) continue;
+
+            floorCell = candidate;
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool TryFindFloorCell(Vector2I origin, int maxRadius, out Vector2I floorCell)
+    {
+        floorCell = origin;
+        for (int radius = 1; radius <= maxRadius; radius++)
+        {
+            for (int dy = -radius; dy <= radius; dy++)
+            {
+                for (int dx = -radius; dx <= radius; dx++)
+                {
+                    var candidate = origin + new Vector2I(dx, dy);
+                    if (!IsFloorCell(candidate)) continue;
+
+                    floorCell = candidate;
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private ulong NextSpawnSeed(bool director)
+    {
+        unchecked
+        {
+            ulong index = director ? ++_directorSpawnCounter : ++_naturalSpawnCounter;
+            ulong salt = director ? 0x9E3779B9UL : 0xD1B54A32UL;
+            ulong value = _spawnSeed + (index * 0x9E3779B97F4A7C15UL) + salt;
+            value ^= value >> 30;
+            value *= 0xBF58476D1CE4E5B9UL;
+            value ^= value >> 27;
+            value *= 0x94D049BB133111EBUL;
+            value ^= value >> 31;
+            return value == 0 ? 1UL : value;
+        }
+    }
+
+    private Enemy TrySpawnEnemy(bool director = false)
     {
         if (EnemyScenes.Count == 0) 
         {
             GD.Print("[EnemyManager] No EnemyScenes assigned!");
             return null;
         }
+        // In an experiment run each natural spawn gets its own stream. Director actions therefore
+        // cannot shift the natural wave sequence, which keeps arms paired by seed.
+        RandomNumberGenerator rng = _rng;
+        if (_spawnSeed != 0 && _deterministicSpawnStreams)
+        {
+            rng = new RandomNumberGenerator { Seed = NextSpawnSeed(director) };
+        }
 
         // Pick random enemy
-        var scene = EnemyScenes[_rng.RandiRange(0, EnemyScenes.Count - 1)];
+        var scene = EnemyScenes[rng.RandiRange(0, EnemyScenes.Count - 1)];
         
         // Find valid position
         Vector2 playerPos = GameManager.Instance.Player.GlobalPosition;
@@ -284,8 +392,8 @@ public partial class EnemyManager : Node
 
         for (int i = 0; i < 10; i++) // Try 10 times
         {
-            float angle = _rng.RandfRange(0, Mathf.Tau);
-            float dist = _rng.RandfRange(MinSpawnRadius, MaxSpawnRadius);
+            float angle = rng.RandfRange(0, Mathf.Tau);
+            float dist = rng.RandfRange(MinSpawnRadius, MaxSpawnRadius);
             Vector2 offset = Vector2.FromAngle(angle) * dist;
             Vector2 spawnPos = playerPos + offset;
 

@@ -38,9 +38,9 @@ No rationale is requested. `DirectorGameState` is built by the Director and atta
 - **2 retries** per decision. A failed decision is recorded; sessions with more than **5 % failed
   calls** are flagged in the session summary.
 
-`Director.Policy` is the integration point; the experiment runner (#25) constructs the policy and
-assigns it after the Director node is ready. `Director.Actions` exposes the action nodes used to
-build the catalog.
+`Director.Policy` is the integration point; the experiment runner
+([experiment.md](experiment.md)) constructs the policy and assigns it after the Director node is
+ready. `Director.Actions` exposes the action nodes used to build the catalog.
 
 ## Validator
 
@@ -70,7 +70,8 @@ Decision record:
 Agreement sample (at most 50 per session): `state_sample` with the canonical prompt and state for
 the offline five-repetition agreement measurement.
 
-Session summary (written by the runner):
+Session summary (written by the runner; in an experiment run it is the combined
+`session_summary` record with a nested `llm` object):
 
 ```json
 {"type":"session_summary","legal_rate":1.0,"failure_rate":0.0,"deadline_misses":2,

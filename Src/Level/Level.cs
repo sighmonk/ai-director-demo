@@ -15,11 +15,29 @@ public partial class Level : Node
     private DungeonGenerator _dungeonGenerator;
     private Player _player;
     private CalibrationSession? _calibration;
+    private ExperimentSession? _experiment;
 
     public override void _Ready()
     {
+        ExperimentOptions? experiment = ExperimentOptions.Current;
         CalibrationOptions? calibration = CalibrationOptions.Current;
-        if (calibration != null)
+        if (experiment != null)
+        {
+            Director? director = GetNodeOrNull<Director>("Director");
+            if (director == null)
+            {
+                GD.PrintErr("[Experiment] Director node not found.");
+                GetTree().Quit(2);
+            }
+            else
+            {
+                _experiment = new ExperimentSession { Name = "ExperimentSession" };
+                AddChild(_experiment);
+                _experiment.Configure(experiment, director);
+                GameManager.Instance.SessionDuration = experiment.SessionSeconds;
+            }
+        }
+        else if (calibration != null)
         {
             _calibration = new CalibrationSession { Name = "CalibrationSession" };
             _calibration.Configure(calibration);
@@ -131,6 +149,7 @@ public partial class Level : Node
         }
 
         _calibration?.AttachPlayer(_player);
+        _experiment?.AttachPlayer(_player);
     }
 
     private void SpawnEnemyAtPosition(Vector2I position)

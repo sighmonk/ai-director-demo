@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "sessionSeconds": 600,
+  "analysisWarmupSeconds": 3,
+  "stepHz": 60,
+  "perturbation": {
+    "seconds": 300,
+    "healthLossFraction": 0.4,
+    "hordeSize": 10
+  },
+  "arms": ["S", "A", "B", "C"],
+  "bots": ["novice", "average", "expert", "sandbagger"],
+  "seeds": [
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+    11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+    21, 22, 23, 24, 25
+  ],
+  "llm": {
+    "model": "deepseek-flash",
+    "modelVersion": "DeepSeek-V4.1-Flash-1017",
+    "temperature": 0.0,
+    "maxOutputTokens": 64,
+    "decisionCadenceSeconds": 4.0,
+    "decisionDeadlineSeconds": 0.5,
+    "maxRetries": 2,
+    "failedCallFlagRate": 0.05,
+    "inputCostPerMillionTokensUsd": 0.30,
+    "outputCostPerMillionTokensUsd": 1.20
+  }
+}
