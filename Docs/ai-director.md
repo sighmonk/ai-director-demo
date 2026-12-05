@@ -93,9 +93,11 @@ Eligible actions are filtered by action type, cost and cooldown, then handed to 
 successful action spends its cost; actions can fire repeatedly while points and cooldowns allow it.
 
 `GeneratedBenefitPoints`, `GeneratedNegativePoints`, `SpentBenefitPoints` and
-`SpentNegativePoints` expose cumulative totals. The experiment runner uses them for the `waste`
-metric: generated points that were never spent, including capacity lost while every eligible
-action was on cooldown.
+`SpentNegativePoints` expose cumulative totals. `SpendableBenefitPoints`/`SpendableNegativePoints`
+count the part of those points above the cheapest action cost, and
+`CooldownBlockedBenefitPoints`/`CooldownBlockedNegativePoints` the part generated while every
+affordable action of that type was on cooldown. The experiment runner turns them into `waste`; the
+counters are read-only and never change selection or spending.
 
 ## Action policies
 

@@ -24,6 +24,8 @@ public partial class ExperimentSession : Node
     private bool _baselineSet;
     private float _generatedBaseline;
     private float _spentBaseline;
+    private float _spendableBaseline;
+    private float _cooldownBlockedBaseline;
 
     private readonly System.Diagnostics.Stopwatch _paceClock = System.Diagnostics.Stopwatch.StartNew();
     private bool _pacing;
@@ -311,6 +313,8 @@ public partial class ExperimentSession : Node
             _baselineSet = true;
             _generatedBaseline = (_director?.GeneratedBenefitPoints ?? 0f) + (_director?.GeneratedNegativePoints ?? 0f);
             _spentBaseline = (_director?.SpentBenefitPoints ?? 0f) + (_director?.SpentNegativePoints ?? 0f);
+            _spendableBaseline = (_director?.SpendableBenefitPoints ?? 0f) + (_director?.SpendableNegativePoints ?? 0f);
+            _cooldownBlockedBaseline = (_director?.CooldownBlockedBenefitPoints ?? 0f) + (_director?.CooldownBlockedNegativePoints ?? 0f);
         }
 
         PerformanceData? performance = DataManager.Instance.DirectorData?.Performance;
@@ -368,7 +372,13 @@ public partial class ExperimentSession : Node
         float spentTotal = _baselineSet
             ? Math.Max(0f, (_director?.SpentBenefitPoints ?? 0f) + (_director?.SpentNegativePoints ?? 0f) - _spentBaseline)
             : (_director?.SpentBenefitPoints ?? 0f) + (_director?.SpentNegativePoints ?? 0f);
-        ExperimentMetricsResult metrics = _metrics.Compute(survived, generatedTotal, spentTotal);
+        float spendableTotal = _baselineSet
+            ? Math.Max(0f, (_director?.SpendableBenefitPoints ?? 0f) + (_director?.SpendableNegativePoints ?? 0f) - _spendableBaseline)
+            : (_director?.SpendableBenefitPoints ?? 0f) + (_director?.SpendableNegativePoints ?? 0f);
+        float cooldownBlockedTotal = _baselineSet
+            ? Math.Max(0f, (_director?.CooldownBlockedBenefitPoints ?? 0f) + (_director?.CooldownBlockedNegativePoints ?? 0f) - _cooldownBlockedBaseline)
+            : (_director?.CooldownBlockedBenefitPoints ?? 0f) + (_director?.CooldownBlockedNegativePoints ?? 0f);
+        ExperimentMetricsResult metrics = _metrics.Compute(survived, generatedTotal, spentTotal, spendableTotal, cooldownBlockedTotal);
 
         PerformanceData? performance = DataManager.Instance.DirectorData?.Performance;
         LlmSessionSummary? summary = _llmTelemetry?.GetSummary();
@@ -377,6 +387,7 @@ public partial class ExperimentSession : Node
         double? maeR = metrics.MaeR is double mae ? Math.Round(mae, 4) : null;
         double? switchMinute = metrics.SwitchPerMinute is double sw ? Math.Round(sw, 4) : null;
         double? waste = metrics.Waste is double w ? Math.Round(w, 4) : null;
+        double? unspentRate = metrics.UnspentRate is double unspent ? Math.Round(unspent, 4) : null;
         double? tRec = metrics.TRec is double tr ? Math.Round(tr, 3) : null;
 
         object? llmRecord = summary == null ? null : new
@@ -425,6 +436,9 @@ public partial class ExperimentSession : Node
             switch_min = switchMinute,
             h_act = Math.Round(metrics.HAct, 4),
             waste = waste,
+            unspent_rate = unspentRate,
+            spendable_points = Math.Round(metrics.SpendablePoints, 3),
+            cooldown_blocked_points = Math.Round(metrics.CooldownBlockedPoints, 3),
             t_rec = tRec,
             t_rec_censored = metrics.TRecCensored,
             analyzed_windows = metrics.AnalyzedWindows,
