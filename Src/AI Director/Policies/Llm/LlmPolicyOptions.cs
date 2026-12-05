@@ -10,6 +10,9 @@ public sealed class LlmPolicyOptions
     public const string DefaultModel = "deepseek-chat";
     public const string DefaultBaseUrl = "https://api.deepseek.com";
 
+    /// <summary>Identifies the game to providers that reject generic HTTP-library user agents.</summary>
+    public const string DefaultUserAgent = "ai-director-demo/0.1";
+
     public string Model { get; init; } = DefaultModel;
 
     public double Temperature { get; init; }

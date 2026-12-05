@@ -103,13 +103,16 @@ when their denominator is zero; `LegalRate` is gone, so an analysis script must 
 ## DeepSeek configuration
 
 `DeepSeekLlmClient` speaks the OpenAI-compatible endpoint (`POST /chat/completions`) with
-temperature 0, a bounded `max_tokens`, JSON response format and no semantic cache.
+temperature 0, a bounded `max_tokens`, JSON response format and no semantic cache. Every request
+also sends `User-Agent: ai-director-demo/0.1` and a stable `x-opencode-session` — the experiment
+passes `<arm>-<bot>-<seed>` — because OpenCode Go rejects requests without a session id. Providers
+that do not use the header ignore it.
 
 | Variable | Purpose |
 | --- | --- |
 | `DEEPSEEK_API_KEY` | Bearer token; never committed |
-| `DEEPSEEK_MODEL` | Pinned model id (default `deepseek-chat`) |
-| `DEEPSEEK_BASE_URL` | Endpoint base (default `https://api.deepseek.com`) |
+| `DEEPSEEK_MODEL` | Model id for the non-experiment path (default `deepseek-chat`); the experiment pins `deepseek-v4.1-flash` in `Experiments/experiment.json` |
+| `DEEPSEEK_BASE_URL` | Endpoint base (default `https://api.deepseek.com`; the experiment uses `https://opencode.ai/inference/go/openai/v1`) |
 | `DEEPSEEK_INPUT_USD_PER_MTOK` / `DEEPSEEK_OUTPUT_USD_PER_MTOK` | Prices used for cost accounting |
 | `DEEPSEEK_MAX_OUTPUT_TOKENS` | Response cap (default 64) |
 | `DEEPSEEK_REQUEST_TIMEOUT_S` | Whole-decision timeout safety net in seconds (default 30) |
@@ -124,7 +127,7 @@ LlmPolicyOptions options = LlmPolicyOptions.FromEnvironment("TestResults/llm/ses
 var telemetry = new LlmTelemetry(options, sessionId);
 var catalog = new LlmActionCatalog(director.Actions);
 director.Policy = new LlmBoundedPolicy(
-    DeepSeekLlmClient.FromEnvironment(),
+    DeepSeekLlmClient.FromEnvironment(sessionId: sessionId),
     options,
     catalog,
     telemetry);

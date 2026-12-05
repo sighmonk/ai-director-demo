@@ -16,8 +16,8 @@
     21, 22, 23, 24, 25
   ],
   "llm": {
-    "model": "deepseek-flash",
-    "modelVersion": "DeepSeek-V4.1-Flash-1017",
+    "model": "deepseek-v4.1-flash",
+    "modelVersion": "DeepSeek V4.1 Flash 1017",
     "temperature": 0.0,
     "maxOutputTokens": 64,
     "decisionCadenceSeconds": 4.0,

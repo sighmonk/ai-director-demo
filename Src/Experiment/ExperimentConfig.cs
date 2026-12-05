@@ -42,7 +42,7 @@ public sealed class ExperimentPerturbationConfig
 /// <summary>LLM settings pinned for the whole experiment matrix.</summary>
 public sealed class ExperimentLlmConfig
 {
-    public string Model { get; set; } = "deepseek-flash";
+    public string Model { get; set; } = "deepseek-v4.1-flash";
 
     /// <summary>Provider-side model version, recorded with every session for reproducibility.</summary>
     public string ModelVersion { get; set; } = "";
