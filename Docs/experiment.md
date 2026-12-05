@@ -135,13 +135,24 @@ thread.
 | `action` | Successful Director action | `t`, `name`, `cost`, points |
 | `perturbation` | Once at 300 s | `t`, `health_loss_fraction`, `damage`, `hp_before`, `hp_after`, `horde_requested`, `horde_spawned` |
 | `death` | Player death | `t` |
-| `decision` | Arms B/C, per provider call | `game_time`, `state`, `proposed`, `proposal_legal`, `executed`, `executed_legal`, `fallback`, `rejection`, `latency_ms`, `deadline_miss`, `prompt_tokens`, `completion_tokens`, `retries`, `failed`, `cost_usd` |
-| `state_sample` | Arms B/C, at most 50 | `game_time`, `prompt`, `state` — for the offline agreement measurement |
+| `decision` | Arms B/C, per provider call | `game_time`, `state`, `proposed`, `proposal_legal`, `executed`, `executed_legal`, `fallback`, `rejection`, `latency_ms`, `deadline_miss`, `prompt_hash`, `prompt`, `raw_response`, `prompt_tokens`, `completion_tokens`, `retries`, `failed`, `cost_usd` |
+| `state_sample` | Arms B/C, at most 50 | `game_time`, `prompt_hash`, `prompt`, `state` — for the offline agreement measurement |
 | `session_summary` | Last record | See below |
 | `error` | Arm could not be configured | `message` |
 
 For B/C, `decision.arm` uses the policy name (`LlmFree`, `LlmBounded`); the session records map it
 to `B` and `C`.
+
+`prompt` and `raw_response` are bounded to 2000 and 512 characters (`LlmTelemetry.MaxPromptChars`
+and `MaxResponseChars`), so a growing catalog cannot bloat the log; a failed call has a `null`
+`raw_response`. `prompt_hash` is the first eight hex characters of the SHA-256 of the prompt, which
+is stable across processes, unlike `string.GetHashCode()`. At roughly 30 decisions per session and
+1.2 KB per record, the full 400-session matrix adds about 15 MB.
+
+`Tools/export-failure-samples.ps1` reads the JSONL, keeps failed, rejected, illegal or fallback
+decisions and writes a stratified sample (60 by default, spread across rejection reasons) to
+`TestResults/failure-samples/failure-samples.csv` and a Markdown summary. `-SelfTest` checks the
+filter and the stratification without any logs.
 
 ### Session summary
 

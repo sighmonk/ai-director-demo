@@ -58,7 +58,7 @@ All tests live in `Tests/` and total **221 tests**.
 | `SimulationBotIsolationTest` | 1 | The bot sources never reference Director internals |
 | `LlmValidatorTest` | 7 | Response schema, catalog membership, candidate eligibility, cost and cooldown |
 | `LlmPolicyTest` | 11 | Cadence, deadline metric, retries, failure flag, arm B vs arm C, token/cost accounting |
-| `LlmTelemetryTest` | 5 | JSONL decisions, legal rate, 5 % flag, sample cap, session summary |
+| `LlmTelemetryTest` | 9 | JSONL decisions, legal rate, 5 % flag, sample cap, prompt hash, bounded prompt/response, session summary |
 | `ExperimentConfigTest` | 6 | Config schema, arms/bots/seeds, perturbation bounds, malformed JSON |
 | `ExperimentOptionsTest` | 9 | One-session command line, config membership, seconds override, LLM option mapping |
 | `ExperimentMetricsTest` | 10 | Warmup dropout, flow share, MAE, switches, action entropy, waste, recovery and censoring |
