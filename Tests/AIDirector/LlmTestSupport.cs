@@ -29,6 +29,24 @@ public sealed class FakeLlmClient : ILlmClient
     }
 }
 
+/// <summary>
+/// Never completes on the first call and ignores the cancellation token, like a provider that
+/// stopped responding; later calls answer normally.
+/// </summary>
+public sealed class StallingLlmClient : ILlmClient
+{
+    private readonly TaskCompletionSource<LlmResponse> _stalled = new();
+
+    public int Calls { get; private set; }
+
+    public Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default)
+    {
+        Calls++;
+        if (Calls == 1) return _stalled.Task;
+        return Task.FromResult(new LlmResponse("{\"action\":\"SpawnHealthPack\"}", "deepseek-chat", 10, 5));
+    }
+}
+
 /// <summary>Controllable wall clock for latency and deadline tests.</summary>
 public sealed class FakeClock
 {

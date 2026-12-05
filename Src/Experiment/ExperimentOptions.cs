@@ -76,6 +76,7 @@ public sealed class ExperimentOptions
             MaxOutputTokens = llm.MaxOutputTokens,
             DecisionCadenceSeconds = llm.DecisionCadenceSeconds,
             DecisionDeadlineSeconds = llm.DecisionDeadlineSeconds,
+            RequestTimeoutSeconds = llm.RequestTimeoutSeconds,
             MaxRetries = llm.MaxRetries,
             FailedCallFlagRate = llm.FailedCallFlagRate,
             InputCostPerMillionTokensUsd = llm.InputCostPerMillionTokensUsd,
