@@ -30,6 +30,8 @@ param(
     [int]$SessionSeconds = 0,
     [int]$Parallel = 1,
     [int]$TimeoutMinutes = 45,
+    [string]$SchemaPath = 'Experiments/experiment.schema.json',
+    [switch]$SkipValidation,
     [switch]$Pilot,
     [switch]$Force,
     [switch]$List
@@ -38,7 +40,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $configFull = if ([System.IO.Path]::IsPathRooted($ConfigPath)) { $ConfigPath } else { Join-Path $root $ConfigPath }
+$schemaFull = if ([System.IO.Path]::IsPathRooted($SchemaPath)) { $SchemaPath } else { Join-Path $root $SchemaPath }
+$validatorScript = Join-Path $PSScriptRoot 'validate-experiment.ps1'
 if (-not (Test-Path -LiteralPath $configFull)) { throw "Experiment config not found: $configFull" }
+if (-not $SkipValidation -and -not (Test-Path -LiteralPath $validatorScript)) { throw "Validator not found: $validatorScript" }
 
 $config = Get-Content -LiteralPath $configFull -Raw | ConvertFrom-Json
 $validArms = @('S', 'A', 'B', 'C')
@@ -148,6 +153,13 @@ function Wait-SessionBatch {
             if (-not (Test-SessionComplete -Path $job.Record)) {
                 throw "[$($job.Arm)/$($job.Bot)] seed $($job.Seed) exited with $($job.Process.ExitCode) and wrote no complete record. See $($job.Log)."
             }
+            if (-not $SkipValidation) {
+                $validation = & pwsh -NoProfile -File $validatorScript -Path $job.Record -SchemaPath $schemaFull -Quiet 2>&1
+                if ($LASTEXITCODE -ne 0) {
+                    $detail = (@($validation) | Select-Object -First 3) -join ' | '
+                    throw "[$($job.Arm)/$($job.Bot)] seed $($job.Seed) failed schema validation: $detail"
+                }
+            }
             if ($job.Process.ExitCode -ne 0) {
                 Write-Warning "[$($job.Arm)/$($job.Bot)] seed $($job.Seed) exited with $($job.Process.ExitCode) after writing its record (Godot shutdown)."
             }
@@ -175,6 +187,10 @@ foreach ($session in $sessions) {
     $recordPath = Join-Path $recordDirectory "$($session.Seed).jsonl"
 
     if ((Test-SessionComplete -Path $recordPath) -and -not $Force) {
+        if (-not $SkipValidation) {
+            & pwsh -NoProfile -File $validatorScript -Path $recordPath -SchemaPath $schemaFull -Quiet
+            if ($LASTEXITCODE -ne 0) { throw "Schema validation failed for completed session $recordPath." }
+        }
         Write-Host "[$($session.Arm)/$($session.Bot)] seed $($session.Seed) already complete, skipped."
         $skipped++
         continue

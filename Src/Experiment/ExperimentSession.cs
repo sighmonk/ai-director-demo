@@ -34,6 +34,9 @@ public partial class ExperimentSession : Node
 
     public bool IsActive => _options != null;
 
+    /// <summary>Version of the JSONL contract in <c>Experiments/experiment.schema.json</c>.</summary>
+    public const int JsonlSchemaVersion = 1;
+
     /// <summary>
     /// Milliseconds to sleep so <paramref name="frame"/> starts on its real-time slot at
     /// <paramref name="stepHz"/>. Returns 0 when the frame is already late or the step is invalid.
@@ -277,6 +280,7 @@ public partial class ExperimentSession : Node
         _telemetry.Append(new
         {
             type = "session_start",
+            schema_version = JsonlSchemaVersion,
             session = _options.SessionId,
             arm = _options.Arm.ToString(),
             bot = _options.BotName,
@@ -411,6 +415,7 @@ public partial class ExperimentSession : Node
         _telemetry.Append(new
         {
             type = "session_summary",
+            schema_version = JsonlSchemaVersion,
             session = _options.SessionId,
             arm = _options.Arm.ToString(),
             bot = _options.BotName,
