@@ -66,9 +66,18 @@ godot --headless --path . --fixed-fps 60 -- \
   --experiment-out=TestResults/experiment/C/expert/1.jsonl
 ```
 
-The headless process is not synchronized with the wall clock, so a 600 s session finishes faster
-than real time. `--fixed-fps 60` disables real-time synchronization; there is no vsync in headless
-mode.
+The headless process is not synchronized with the wall clock: `--fixed-fps 60` advances a fixed
+1/60 s game step as fast as the machine allows, and headless mode has no vsync.
+
+The LLM arms compensate for that. Every frame of a B/C session sleeps the rest of its 1/60 s
+wall-clock slot, so game time and wall time advance 1:1 and a decision answers the state it was
+asked about. S and A are not paced and stay fast-forward. Wall-clock cost: a B/C session takes its
+full 600 s, so the 200 B/C sessions of the matrix are about 33 h serial, roughly 8.5 h at
+`-Parallel 4`. `Engine.MaxFps` cannot replace the pacing: `--fixed-fps` disables frame pacing.
+
+Provider latency is still measured in wall-clock seconds. With ~1.3 s calls, the 0.5 s
+`decisionDeadlineSeconds` flags every decision as `deadline_miss`; relative B/C comparisons stay
+valid, but the absolute threshold is a protocol decision.
 
 ### Resume
 
