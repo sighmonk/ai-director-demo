@@ -8,7 +8,7 @@ and the JSONL artefact it produces; the statistics are computed later from the r
 
 | Arm | Director | Action selection |
 | --- | --- | --- |
-| `S` | disabled | none (static difficulty curve) |
+| `S` | observation-only | none (static difficulty curve) |
 | `A` | enabled | `RulePolicy` (weighted random draw) |
 | `B` | enabled | `LlmFreePolicy` (free proposal, invalid proposals are only logged) |
 | `C` | enabled | `LlmBoundedPolicy` (validator is binding, fallback to `RulePolicy`) |
@@ -141,9 +141,10 @@ to `B` and `C`.
  "finished_at":"..."}
 ```
 
-`censored` is true when the session reached its time limit; `died` is its complement. For static
-arm `S`, `ratio`, `state`, `u_flow`, `mae_r`, `switch_min`, `waste` and `t_rec` are `null`, while
-`h_act` is `0` because no Director actions exist.
+`censored` is true when the session reached its time limit; `died` is its complement. Static arm
+`S` runs in observation-only mode, so `ratio`, `state`, `u_flow`, `mae_r`, `switch_min` and `t_rec`
+are populated exactly like the regulated arms. `waste` stays `null` because S generates no points,
+and `h_act` is `0` because no Director actions exist.
 
 For arms B/C the summary carries the reliability counters:
 

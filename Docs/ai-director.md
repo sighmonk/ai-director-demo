@@ -116,8 +116,11 @@ not been set already; `Director.SelectionSeed` (`0` = global RNG) makes the `Rul
 reproducible for fixed-seed experiment runs. State and action-type filtering stay in the Director,
 which keeps arm A behaviour unchanged.
 
-`Director.Enabled` switches the whole evaluation off while keeping `DirectorData` registered; the
-static arm S of the experiment uses it. See [simulation.md](simulation.md).
+`Director.Enabled` gates point accumulation and action execution while keeping `DirectorData`
+registered. `Director.IsEvaluating` keeps the 1 s evaluation and state transitions running without
+regulating. The experiment's static arm S sets `Enabled = false` and `IsEvaluating = true`, so it
+records `ratio`, `state` and state changes without generating points or executing actions;
+calibration leaves both false. See [simulation.md](simulation.md).
 
 ## Director actions
 
@@ -217,7 +220,8 @@ All parameters below are exported on `Director` and can be changed in the inspec
 | `MaxPointsMultiplier` | 4.0 | Points multiplier at the extremes |
 | `RatioSmoothingFactor` | 0.1 | Exponential smoothing factor |
 | `SelectionSeed` | 0 | Seed for the rule policy's random source; `0` uses the global RNG |
-| `Enabled` | true | When false the Director keeps its data registration but never evaluates or executes actions (static arm S) |
+| `Enabled` | true | When false the Director keeps its data registration but never accumulates points or executes actions |
+| `IsEvaluating` | false | Observation-only: evaluation and state transitions run, points and actions do not (static arm S) |
 
 ## Observation and debugging
 

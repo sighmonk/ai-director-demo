@@ -259,9 +259,9 @@ public partial class ExperimentSession : Node
     {
         if (_options == null || _telemetry == null || _metrics == null || _finished) return;
 
-        bool directorEnabled = _director?.Enabled == true;
-        float? ratio = directorEnabled ? _director!.CurrentRatio : null;
-        string? state = directorEnabled ? _director!.StateMachine?.CurrentState.ToString() : null;
+        bool observing = _director?.IsObserving == true;
+        float? ratio = observing ? _director!.CurrentRatio : null;
+        string? state = observing ? _director!.StateMachine?.CurrentState.ToString() : null;
 
         _metrics.AddWindow(time, ratio, state);
 

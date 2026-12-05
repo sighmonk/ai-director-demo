@@ -62,10 +62,35 @@ public partial class Director : Node
     [Export] public ulong SelectionSeed = 0;
 
     /// <summary>
-    /// When false the Director keeps its data registration but never evaluates performance or runs
-    /// actions. Calibration (static arm S) sets this to false.
+    /// When false the Director keeps its data registration but never accumulates points or runs
+    /// actions. Combined with <see cref="IsEvaluating"/> it distinguishes observation-only runs from
+    /// fully disabled ones.
     /// </summary>
     [Export] public bool Enabled = true;
+
+    /// <summary>
+    /// Observation-only mode: the check timer still computes Cp/Ep/R and drives state transitions,
+    /// but <see cref="_Process"/> adds no points and executes no actions. The static experiment arm
+    /// sets this while <see cref="Enabled"/> stays false; calibration leaves both false.
+    /// </summary>
+    public bool IsEvaluating { get; set; }
+
+    /// <summary>
+    /// True when the Director evaluates performance in this session: normal play (<see cref="Enabled"/>)
+    /// or observation-only (<see cref="IsEvaluating"/>). Sessions log a ratio and state whenever this is true.
+    /// </summary>
+    public bool IsObserving => Enabled || IsEvaluating;
+
+    /// <summary>
+    /// Decides the regulation modes for a session. The static experiment arm observes without
+    /// regulating; calibration turns the Director fully off.
+    /// </summary>
+    public static (bool Enabled, bool IsEvaluating) ResolveModes(bool experimentStaticArm, bool calibrationStaticArm)
+    {
+        if (calibrationStaticArm) return (false, false);
+        if (experimentStaticArm) return (false, true);
+        return (true, false);
+    }
 
     /// <summary>
     /// Selects the action to execute. Assigned in <see cref="_Ready"/> when not set beforehand;
@@ -180,15 +205,19 @@ public partial class Director : Node
 
         EnsurePolicy();
 
-        if (ExperimentOptions.Current?.StaticArm == true || CalibrationOptions.Current?.StaticArm == true)
-        {
-            Enabled = false;
-        }
+        (Enabled, IsEvaluating) = ResolveModes(
+            ExperimentOptions.Current?.StaticArm == true,
+            CalibrationOptions.Current?.StaticArm == true);
 
-        if (!Enabled)
+        if (!Enabled && !IsEvaluating)
         {
             GD.Print("[Director] Disabled (static arm).");
             return;
+        }
+
+        if (IsEvaluating && !Enabled)
+        {
+            GD.Print("[Director] Observation-only (static arm): evaluating state, no points or actions.");
         }
 
         _checkTimer = new Timer();
