@@ -15,8 +15,8 @@ are marked `[RequireGodotRuntime]` and are executed inside a headless Godot proc
 ## Running the tests
 
 ```powershell
-# Point the adapter at a Godot 4.7.2 .NET binary
-$env:GODOT_BIN = 'C:\path\to\Godot_v4.7.2-stable_mono_win64.exe'
+# Point the adapter at a Godot 4.8 .NET binary
+$env:GODOT_BIN = 'C:\path\to\Godot_v4.8-stable_mono_win64.exe'
 
 # Import once so the project cache and UID map exist
 godot --headless --path . --import
@@ -88,7 +88,7 @@ redaction. CI runs the validator self-test in the experiment smoke step.
 
 The `Build & Test` job in `.github/workflows/ci.yml`:
 
-1. installs .NET 8 and Godot 4.7.2 (with .NET support),
+1. installs .NET 10 and Godot 4.8 (with .NET support),
 2. imports the project,
 3. builds `project kitchen.sln`,
 4. runs `dotnet test --settings .github/ci.runsettings`,
@@ -109,7 +109,6 @@ The job name is part of the required branch-protection checks.
 
 | Symptom | Cause / fix |
 | --- | --- |
-| `Could not load file or assembly 'System.Collections.Immutable, Version=9.0.0.0'` | GdUnit4 5.1.0-rc7 needs the 9.x package on `net8.0`; the project pins `System.Collections.Immutable` 9.0.0. |
 | `No test is available` | `GODOT_BIN` is missing or the project was never imported. Run the import step first. |
 | Orphan-node warnings | Tests create nodes and free them during teardown; warnings are informational and do not fail the run. |
 | `Html Logger Error: hexadecimal value 0x1B` | The local HTML logger cannot encode an ANSI escape emitted by a test. The test run still passes; CI uses the TRX logger only. |

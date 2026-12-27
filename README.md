@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/sighmonk/ai-director-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/sighmonk/ai-director-demo/actions/workflows/ci.yml)
 
-A **2D top-down shooter** with a custom **AI Director** system that dynamically adjusts difficulty in real time. Built in **Godot 4.7.2** with **C# (.NET 8.0)**.
+A **2D top-down shooter** with a custom **AI Director** system that dynamically adjusts difficulty in real time. Built in **Godot 4.8** with **C# (.NET 10.0)**.
 
 ## About
 
@@ -122,9 +122,9 @@ step-by-step visualization.
 
 | Technology | Version | Purpose |
 |---|---|---|
-| Godot Engine | 4.7.2 (.NET) | Game engine |
-| .NET | 8.0 | Runtime |
-| C# | 12.0 | Language |
+| Godot Engine | 4.8 (.NET) | Game engine |
+| .NET | 10.0 | Runtime |
+| C# | 14.0 | Language |
 | GdUnit4 | 5.1.0-rc7 | Unit testing framework |
 
 ## Testing
@@ -144,7 +144,7 @@ Unit tests are written using **GdUnit4** and cover the AI Director subsystem:
 Run tests with:
 
 ```powershell
-$env:GODOT_BIN = 'C:\path\to\Godot_v4.7.2-stable_mono_win64.exe'
+$env:GODOT_BIN = 'C:\path\to\Godot_v4.8-stable_mono_win64.exe'
 godot --headless --path . --import
 dotnet test "project kitchen.sln" --settings .runsettings
 ```
