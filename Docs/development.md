@@ -2,8 +2,8 @@
 
 ## Prerequisites
 
-- **Godot 4.7.2 (.NET / mono)** — the standard build has no C# support.
-- **.NET SDK 8.0.100+** — `dotnet --info` must list an 8.0 SDK.
+- **Godot 4.8 (.NET / mono)** — the standard build has no C# support.
+- **.NET SDK 10.0.100+** — `dotnet --info` must list a 10.0 SDK.
 - **Git** and, optionally, the GitHub CLI (`gh`).
 
 ## First run
@@ -40,7 +40,7 @@ Controls: **WASD** to move, **left mouse** to shoot, **scroll wheel** to zoom th
 | Export Linux | `godot --headless --path . --export-release "Linux" "Builds/linux/AIDirector.x86_64"` |
 | Export macOS | `godot --headless --path . --export-release "macOS" "Builds/macos/AI Director Demo.app"` |
 
-The export commands need the Godot 4.7.2 **.NET export templates** installed. Exports are written
+The export commands need the Godot 4.8 **.NET export templates** installed. Exports are written
 to `Builds/`, which is ignored by git.
 
 ## Local-only files
@@ -156,7 +156,7 @@ Both `.env` and `.vscode/mcp.json` are local-only and must never be committed.
 
 | Symptom | Fix |
 | --- | --- |
-| `No export template found` | Install the Godot 4.7.2 .NET export templates. |
+| `No export template found` | Install the Godot 4.8 .NET export templates. |
 | macOS export complains about **ETC2 ASTC** | The project enables `rendering/textures/vram_compression/import_etc2_astc`; reimport after changing it. |
 | macOS refuses to open the app | The CI build is ad-hoc signed; locally exported apps are unsigned. Run `xattr -dr com.apple.quarantine "AI Director Demo.app"` on the target Mac. |
 | Windows console export hangs after packing | Known Godot issue #110101 — the Roslyn build server keeps the console process alive. Set `UseSharedCompilation=false` for the export command (CI does this). |

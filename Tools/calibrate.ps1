@@ -15,7 +15,7 @@ pwsh Tools/calibrate.ps1 -Profiles novice,expert -SeedCount 3 -SessionSeconds 20
 #>
 [CmdletBinding()]
 param(
-    [string]$GodotBin = 'C:\Godot\4.7.2mono\Godot_v4.7.2-stable_mono_win64_console.exe',
+    [string]$GodotBin = 'C:\Godot\4.8.0mono\Godot_v4.8-stable_mono_win64_console.exe',
     [string[]]$Profiles = @('novice', 'average', 'expert', 'sandbagger'),
     [int]$SeedCount = 25,
     [int]$SessionSeconds = 600,

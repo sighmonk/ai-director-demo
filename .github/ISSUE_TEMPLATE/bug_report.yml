@@ -28,7 +28,7 @@ body:
     id: godot
     attributes:
       label: Godot version
-      placeholder: 4.7.2 .NET
+      placeholder: 4.8 .NET
   - type: textarea
     id: logs
     attributes:
