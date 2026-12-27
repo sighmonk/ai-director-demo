@@ -16,10 +16,10 @@ permissions:
   contents: read
 
 env:
-  DOTNET_VERSION: "8.0.x"
+  DOTNET_VERSION: "10.0.x"
   DOTNET_NOLOGO: "true"
   DOTNET_CLI_TELEMETRY_OPTOUT: "true"
-  GODOT_VERSION: "4.7.2"
+  GODOT_VERSION: "4.8.0"
 
 jobs:
   build-test:

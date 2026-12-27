@@ -1,7 +1,7 @@
 # AI Director Demo — Documentation
 
 This directory contains the technical documentation for **AI Director Demo**, a 2D top-down
-shooter built with **Godot 4.7.2 (.NET)** and **C#**. The game is the implementation part of an
+shooter built with **Godot 4.8 (.NET)** and **C#**. The game is the implementation part of an
 engineering thesis on using AI for **Dynamic Difficulty Adjustment (DDA)** and is now the
 foundation for further work in the master's thesis.
 
@@ -29,8 +29,8 @@ gameplay interventions in real time.
 
 | Item | Value |
 | --- | --- |
-| Engine | Godot 4.7.2 (.NET, Forward+) |
-| Runtime | .NET 8, C# 12 |
+| Engine | Godot 4.8 (.NET, Forward+) |
+| Runtime | .NET 10, C# 14 |
 | Test framework | GdUnit4 5.1.0-rc7 (API), 3.2.0 (adapter), 1.1.0 (analyzers) |
 | Unit tests | 270 tests in `Tests/` |
 | CI | Build + tests on pull requests; Windows/Linux/macOS exports and build prereleases on `main`; stable releases on `v*` tags |
@@ -39,7 +39,7 @@ gameplay interventions in real time.
 ## Quick start
 
 ```powershell
-# 1. Import the Godot project (Godot 4.7.2 .NET must be installed)
+# 1. Import the Godot project (Godot 4.8 .NET must be installed)
 godot --headless --path . --import
 
 # 2. Build and run the game
@@ -47,7 +47,7 @@ dotnet build "project kitchen.sln"
 godot --path .
 
 # 3. Run the unit tests
-$env:GODOT_BIN = 'C:\Godot\4.7.2mono\Godot_v4.7.2-stable_mono_win64.exe'
+$env:GODOT_BIN = 'C:\Godot\4.8.0mono\Godot_v4.8-stable_mono_win64.exe'
 dotnet test "project kitchen.sln" --settings .runsettings
 ```
 

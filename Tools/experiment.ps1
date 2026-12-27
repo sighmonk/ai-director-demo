@@ -21,7 +21,7 @@ pwsh Tools/experiment.ps1 -Arms A,B -Bots expert -Seeds 1,2 -SessionSeconds 120 
 #>
 [CmdletBinding()]
 param(
-    [string]$GodotBin = 'C:\Godot\4.7.2mono\Godot_v4.7.2-stable_mono_win64_console.exe',
+    [string]$GodotBin = 'C:\Godot\4.8.0mono\Godot_v4.8-stable_mono_win64_console.exe',
     [string]$ConfigPath = 'Experiments/experiment.json',
     [string]$OutDirectory = 'TestResults/experiment',
     [string[]]$Arms,

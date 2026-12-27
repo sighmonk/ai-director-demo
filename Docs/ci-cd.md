@@ -18,7 +18,7 @@ Concurrency cancels superseded runs on the same branch, but not on tags.
 ### `Build & Test` (`ubuntu-latest`)
 
 1. Checkout.
-2. Install .NET 8 and Godot 4.7.2 with .NET support.
+2. Install .NET 10 and Godot 4.8 with .NET support.
 3. Resolve the Godot binary and export `GODOT_BIN`.
 4. Restore NuGet packages (cached).
 5. Import the Godot project headlessly.
@@ -38,7 +38,7 @@ Each matrix job runs on its own runner:
 
 Key details:
 
-- Godot 4.7.2 export templates are installed by the setup action.
+- Godot 4.8 export templates are installed by the setup action.
 - On Windows the workflow resolves the **console** executable (`*_console.exe`). The GUI
   executable detaches immediately and would return before the export finishes.
 - `UseSharedCompilation=false` and `MSBUILDDISABLENODEREUSE=1` prevent the Roslyn build server
@@ -112,7 +112,7 @@ The same steps work locally:
 dotnet restore "project kitchen.sln"
 godot --headless --path . --import
 dotnet build "project kitchen.sln" -c Debug --no-restore
-$env:GODOT_BIN = 'C:\Godot\4.7.2mono\Godot_v4.7.2-stable_mono_win64.exe'
+$env:GODOT_BIN = 'C:\Godot\4.8.0mono\Godot_v4.8-stable_mono_win64.exe'
 dotnet test "project kitchen.sln" -c Debug --no-build --settings .github/ci.runsettings
 ```
 
