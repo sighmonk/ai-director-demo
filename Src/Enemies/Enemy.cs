@@ -15,10 +15,7 @@ public partial class Enemy : Area2D
         EnemyManager.Instance.RegisterEnemy(this);
         DataManager.Instance.RegisterEnemySpawn(DifficultyValue);
 
-        if (HitboxComponent != null)
-        {
-            HitboxComponent.AreaEntered += HitboxAreaEntered;
-        }
+        // HitboxComponent.AreaEntered is connected to HitboxAreaEntered in Enemy.tscn.
         if (HealthComponent != null)
         {
             HealthComponent.Died += OnDied;
