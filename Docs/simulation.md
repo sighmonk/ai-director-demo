@@ -60,7 +60,11 @@ reduces crowd avoidance. The sandbagger therefore plays below its skill until
 - In an experiment run, natural waves and Director-induced spawns use separate per-event streams
   derived from the seed. Director actions therefore cannot shift the natural wave sequence, so the
   same seed keeps the same map and base wave schedule across arms.
-- One session runs in its own Godot process, so autoload state never leaks between seeds.
+- Calibration and experiment sessions run one per Godot process. The
+  [godot-agent-play adapter](agent-play.md) can instead reset manager state
+  (`ResetForRun` / `ClearForRun`) and rerun seeds in one process; the deterministic fixed-step
+  cell separation (`RoomSeparation`) and paused-tree harness keep repeated runs and replays
+  identical.
 
 The four-arm matrix and the JSONL records are described in [experiment.md](experiment.md).
 

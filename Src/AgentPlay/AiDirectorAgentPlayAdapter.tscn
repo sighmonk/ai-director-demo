@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://bfecko5jyfnrh"]
+
+[ext_resource type="Script" uid="uid://cypn7c6us5mdy" path="res://Src/AgentPlay/AiDirectorAgentPlayAdapter.cs" id="1_vnr0m"]
+[ext_resource type="PackedScene" uid="uid://dvwcfdaqiiftf" path="res://Src/Level/Level.tscn" id="2_10a2c"]
+
+[node name="Adapter" type="Node" unique_id=49519021]
+script = ExtResource("1_vnr0m")
+LevelScene = ExtResource("2_10a2c")

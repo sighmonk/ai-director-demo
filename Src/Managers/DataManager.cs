@@ -83,6 +83,15 @@ public partial class DataManager : Node
         GD.Print("[DataManager] Player registered.");
     }
 
+    /// <summary>Clears per-run references and totals before another seeded run starts.</summary>
+    public void ResetForRun()
+    {
+        DirectorData = null!;
+        Player = null!;
+        TotalSpawnedValue = 0f;
+        CurrentLivingValue = 0f;
+    }
+
     public void RegisterEnemySpawn(float value)
     {
         TotalSpawnedValue += value;

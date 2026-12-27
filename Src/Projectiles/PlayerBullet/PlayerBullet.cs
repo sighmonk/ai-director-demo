@@ -8,10 +8,11 @@ public partial class PlayerBullet : Area2D
     [Export] private float speed = 400;
     [Export] private float lifespan = 5f;
     public Vector2 Direction { get; set; }
-    
+
+    private float _age;
+
     public override void _Ready()
     {
-        GetTree().CreateTimer(lifespan).Timeout += () => QueueFree();
         BodyEntered += OnBodyEntered;
     }
 
@@ -25,6 +26,13 @@ public partial class PlayerBullet : Area2D
 
     public override void _PhysicsProcess(double delta)
     {
+        _age += (float)delta;
+        if (_age >= lifespan)
+        {
+            QueueFree();
+            return;
+        }
+
         Position += Direction * speed * (float)delta;
     }
     public float GetDamage()

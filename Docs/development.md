@@ -31,6 +31,7 @@ Controls: **WASD** to move, **left mouse** to shoot, **scroll wheel** to zoom th
 | Import assets | `godot --headless --path . --import` |
 | Test | `dotnet test "project kitchen.sln" --settings .runsettings` |
 | Bot calibration | `pwsh Tools/calibrate.ps1 -SeedCount 25 -SessionSeconds 600` |
+| Agent play scenario | `godot --headless --path . --fixed-fps 60 res://Src/AgentPlay/AgentPlayRunner.tscn -- --scenario=first-kill` |
 | Experiment pilot | `pwsh Tools/experiment.ps1 -Pilot` |
 | Full experiment | `pwsh Tools/experiment.ps1 -Parallel 4` |
 | Failure samples | `pwsh Tools/export-failure-samples.ps1` |
@@ -56,7 +57,7 @@ machine-specific paths, tokens or third-party editor tooling:
 | `Directory.Build.props` | Adds NuGet packages required only by the MCP addon |
 | `.ai-game-dev/` | Local agent scratch space |
 | `.github/copilot-instructions.md` | Private agent instructions |
-| `Builds/`, `.godot/`, `TestResults/`, `gdunit4_testadapter_*/` | Generated output |
+| `Builds/`, `.godot/`, `TestResults/`, `.agent-play/`, `gdunit4_testadapter_*/` | Generated output |
 
 Safe templates are committed:
 
