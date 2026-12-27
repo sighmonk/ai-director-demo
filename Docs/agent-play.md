@@ -19,7 +19,9 @@ pinned copy of its addon and a game-owned adapter.
 
 The addon and adapter are development tooling only. `project kitchen.csproj` removes
 `Src/AgentPlay/**`, `addons/agent_play/**` and `Tests/**` from `ExportDebug` / `ExportRelease`
-builds so the exported game assembly does not reference them.
+builds so the exported game assembly does not reference them. The three export presets
+(`Windows Desktop`, `Linux`, `macOS`) also exclude `Src/AgentPlay/*` and `addons/agent_play/*` in
+their `exclude_filter`, so the development scenes and scripts are not packaged.
 
 ## Actions and observations
 
@@ -120,12 +122,8 @@ the player spawns, and switches to `Dead` on `HealthComponent.Died` or `TimeUp` 
 `SessionTime >= SessionDuration`. `IsRunRunning` stays true while preparing so harness steps drive
 dungeon generation; after `Dead`/`TimeUp` the harness pauses the tree.
 
-## Limitations and manual steps
+## Limitations
 
-- **Export presets (manual editor step)**: `export_presets.cfg` is Godot-owned; add
-  `Src/AgentPlay/*, addons/agent_play/*` to the `exclude_filter` of all three presets in the Godot
-  editor so the development scenes are not packaged. The assembly exclusion is already in the
-  `.csproj`.
 - The `chase_shoot` policy walks straight toward the nearest enemy and can be blocked by walls; use
   `step` with explicit actions for finer control.
 - The default `addons/agent_play/` copy is pinned to the upstream commit recorded in the migration
