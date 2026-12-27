@@ -32,7 +32,7 @@ gameplay interventions in real time.
 | Engine | Godot 4.7.2 (.NET, Forward+) |
 | Runtime | .NET 8, C# 12 |
 | Test framework | GdUnit4 5.1.0-rc7 (API), 3.2.0 (adapter), 1.1.0 (analyzers) |
-| Unit tests | 269 tests in `Tests/` |
+| Unit tests | 270 tests in `Tests/` |
 | CI | Build + tests on pull requests; Windows/Linux/macOS exports and build prereleases on `main`; stable releases on `v*` tags |
 | Main scene | `res://Src/Level/Level.tscn` |
 

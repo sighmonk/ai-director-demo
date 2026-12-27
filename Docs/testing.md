@@ -30,7 +30,7 @@ dotnet test "project kitchen.sln" --settings .runsettings
 
 ## Test suites
 
-All tests live in `Tests/` and total **269 tests**.
+All tests live in `Tests/` and total **270 tests**.
 
 | Suite | Tests | Coverage |
 | --- | --- | --- |
@@ -47,6 +47,7 @@ All tests live in `Tests/` and total **269 tests**.
 | `HealthPackPlacementTest` | 9 | Distance ring edges, player-cell exclusion, candidate filtering, seeded selection |
 | `AutoSpawnSchedulerTest` | 5 | Active-pack cap, spawn interval, first-spawn delay |
 | `HealthPackPickupTest` | 3 | Runtime pickup heals once, clamps at max HP, never damages the player |
+| `EnemyBulletHitTest` | 1 | A bullet overlapping an enemy hitbox applies damage and emits `WeaponHit` once |
 | `DungeonTopologyTest` | 13 | Reachability, bridges, corridor cross-sections, closability |
 | `DungeonWorldModelTest` | 12 | Room creation rejection paths, passage close/reopen, rollback, determinism |
 | `DungeonRoomPlacementTest` | 5 | Runtime room candidates: adjacency, free space, player distance, bounds, determinism |
