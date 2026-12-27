@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://dkdlcglord5m1"]
+
+[ext_resource type="Script" uid="uid://dag7irv8s1113" path="res://addons/agent_play/Godot/AgentPlayBridge.cs" id="1_26a05"]
+[ext_resource type="PackedScene" uid="uid://bfecko5jyfnrh" path="res://Src/AgentPlay/AiDirectorAgentPlayAdapter.tscn" id="2_hukyi"]
+
+[node name="AgentPlayBridge" type="Node" unique_id=1922254347]
+script = ExtResource("1_26a05")
+
+[node name="Adapter" parent="." unique_id=49519021 instance=ExtResource("2_hukyi")]

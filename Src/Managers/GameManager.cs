@@ -71,4 +71,12 @@ public partial class GameManager : Node
         Dungeon = dungeon;
         GD.Print("[GameManager] Dungeon registered.");
     }
+
+    /// <summary>Clears session state so another seeded run can start in the same process.</summary>
+    public void ResetForRun()
+    {
+        SessionTime = 0f;
+        Player = null!;
+        Dungeon = null;
+    }
 }

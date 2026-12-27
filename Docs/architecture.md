@@ -88,8 +88,8 @@ sequenceDiagram
 
 1. Autoloads are added to the scene tree.
 2. `Level._Ready()` connects to `DungeonGenerator.DungeonGenerationCompleted`.
-3. `DungeonGenerator` generates and renders the dungeon; the physics separation step is
-   asynchronous and completes on a deferred callback.
+3. `DungeonGenerator` generates and renders the dungeon; the deterministic cell separation runs
+   on fixed physics ticks and `DungeonGenerationCompleted` is emitted once the player can spawn.
 4. `OnDungeonGenerationCompleted` gives the world tilemap to `EnemyManager`, spawns the player at
    the starting room centre and attaches `PlayerCamera`.
 5. `Director` evaluates performance every second and drives the `DifficultyStateMachine`.
@@ -99,6 +99,15 @@ sequenceDiagram
    Director is ready. `CalibrationSession` binds the bot and writes one record; `ExperimentSession`
    selects the arm policy, applies the perturbation, writes JSONL windows and writes the session
    summary before quitting the process.
+
+### Agent play adapter
+
+`Src/AgentPlay/` exposes the game to the external `godot-agent-play` tooling (pinned tracked copy
+in `addons/agent_play/`): `AgentPlayBridge.tscn` and `AgentPlayRunner.tscn` host the generic bridge
+and scripted runner scenes, and `AiDirectorAgentPlayAdapter.tscn` binds the game. For each run the
+adapter creates a fresh `Level`, seeds the dungeon, enemies, pickups and Director, resets the
+autoload managers (`ResetForRun` / `ClearForRun`) and maps policy actions onto `Player.InputSource`.
+See [agent-play.md](agent-play.md) for usage, actions, observations and determinism notes.
 
 ## Entities and components
 

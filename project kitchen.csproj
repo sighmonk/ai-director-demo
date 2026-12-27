@@ -21,4 +21,13 @@
     <!-- GdUnit4 5.1.0-rc7 is compiled against System.Collections.Immutable 9.x on net8.0. -->
     <PackageReference Include="System.Collections.Immutable" Version="9.0.0" />
   </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="Tests/**/*.cs"
+             Condition="'$(Configuration)' == 'ExportDebug' or '$(Configuration)' == 'ExportRelease'" />
+    <Compile Remove="Src/AgentPlay/**/*.cs"
+             Condition="'$(Configuration)' == 'ExportDebug' or '$(Configuration)' == 'ExportRelease'" />
+    <Compile Remove="addons/agent_play/**/*.cs"
+             Condition="'$(Configuration)' == 'ExportDebug' or '$(Configuration)' == 'ExportRelease'" />
+  </ItemGroup>
 </Project>

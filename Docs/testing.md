@@ -30,7 +30,7 @@ dotnet test "project kitchen.sln" --settings .runsettings
 
 ## Test suites
 
-All tests live in `Tests/` and total **221 tests**.
+All tests live in `Tests/` and total **269 tests**.
 
 | Suite | Tests | Coverage |
 | --- | --- | --- |
@@ -68,6 +68,9 @@ All tests live in `Tests/` and total **221 tests**.
 | `LlmClientHeadersTest` | 4 | Provider endpoint, user agent, session id, stable default session, key never in the body |
 | `ExperimentTelemetryTest` | 2 | Per-session truncation and JSONL appends |
 | `DungeonMutatorWiringTest` | 1 | Mutator node present in the dungeon scene |
+| `RoomSeparationTest` | 4 | Deterministic separation: same-seed parity, seed variation, grid alignment/non-overlap, timeout convergence |
+| `AgentPlayActionJsonTests` | 4 | Canonical action JSON: defaults, field order, rounding, idempotence and validation errors |
+| `AiDirectorAgentPlayPolicyTests` | 7 | `chase_shoot`/`idle` policies, option validation and manifest/scenario consistency |
 
 The weighted-selection tests are statistical: they assert broad distribution properties rather
 than exact draws, so they remain deterministic enough for CI.

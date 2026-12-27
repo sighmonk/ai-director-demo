@@ -122,6 +122,43 @@ public partial class EnemyManager : Node
 
     public IReadOnlyList<Enemy> ActiveEnemies => _activeEnemies;
 
+    /// <summary>Removes spawned enemies and stops natural spawning before another run.</summary>
+    public void ClearForRun()
+    {
+        if (_spawnTimer != null) _spawnTimer.Stop();
+
+        foreach (Node child in GetTree().Root.GetChildren())
+        {
+            if (child is Enemy enemy && IsInstanceValid(enemy) && !enemy.IsQueuedForDeletion())
+            {
+                enemy.QueueFree();
+            }
+        }
+
+        _activeEnemies.Clear();
+        _worldTileMap = null;
+        _astar = null;
+        _spawnRateMultiplier = 1.0f;
+        _currentSpawnInterval = BaseSpawnInterval;
+        _currentMaxEnemies = BaseMaxEnemies;
+    }
+
+    /// <summary>Resets all spawn state for a seeded run and restarts the spawn timer.</summary>
+    public void ResetForRun(ulong seed)
+    {
+        ClearForRun();
+
+        _spawnSeed = seed;
+        _deterministicSpawnStreams = seed != 0;
+        _rng = new RandomNumberGenerator();
+        if (seed != 0) _rng.Seed = seed;
+        _naturalSpawnCounter = 0;
+        _directorSpawnCounter = 0;
+
+        _spawnTimer.WaitTime = _currentSpawnInterval;
+        _spawnTimer.Start();
+    }
+
     /// <summary>Tile edge length in pixels, or 0 when no tilemap is assigned yet.</summary>
     public int TileSize
     {
