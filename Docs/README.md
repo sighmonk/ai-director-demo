@@ -17,6 +17,7 @@ gameplay interventions in real time.
 | [ai-director.md](ai-director.md) | Performance ratio, states, points economy and Director actions |
 | [dungeon-generation.md](dungeon-generation.md) | Procedural dungeon pipeline and rendering |
 | [simulation.md](simulation.md) | Simulated players, skill profiles and headless calibration |
+| [agent-play.md](agent-play.md) | godot-agent-play adapter: actions, observations, policies, MCP usage and determinism hooks |
 | [llm-policies.md](llm-policies.md) | LLM action policies, validator, telemetry and DeepSeek configuration |
 | [experiment.md](experiment.md) | Four-arm experiment runner, config, perturbation and JSONL schema |
 | [testing.md](testing.md) | GdUnit4 suites, commands and CI test execution |
@@ -31,7 +32,7 @@ gameplay interventions in real time.
 | Engine | Godot 4.7.2 (.NET, Forward+) |
 | Runtime | .NET 8, C# 12 |
 | Test framework | GdUnit4 5.1.0-rc7 (API), 3.2.0 (adapter), 1.1.0 (analyzers) |
-| Unit tests | 221 tests in `Tests/` |
+| Unit tests | 269 tests in `Tests/` |
 | CI | Build + tests on pull requests; Windows/Linux/macOS exports and build prereleases on `main`; stable releases on `v*` tags |
 | Main scene | `res://Src/Level/Level.tscn` |
 

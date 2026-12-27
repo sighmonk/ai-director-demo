@@ -5,7 +5,7 @@ by `DungeonGenerator` and can optionally visualise every step.
 
 ```mermaid
 flowchart TD
-    A[Generate cells] --> B[Physics separation]
+    A[Generate cells] --> B[Deterministic separation]
     B --> C[Select main rooms]
     C --> D[Delaunay triangulation]
     D --> E[Minimum spanning tree]
@@ -24,13 +24,19 @@ flowchart TD
   with a square-root radial distribution for uniform density.
 - All randomness uses a seeded `RandomNumberGenerator`, so the same seed reproduces the layout.
 
-### 2. Physics-based separation — `RoomSeparator`
+### 2. Deterministic separation — `RoomSeparator` + `RoomSeparation`
 
-- Every cell becomes a `RigidBody2D` with no gravity, locked rotation and a slightly expanded
-  collision shape.
-- A short physics simulation pushes overlapping cells apart; the simulation ends after 0.5 s of
-  stability or a 10 s timeout.
-- Final positions are snapped back to the tile grid and returned as `Rect2I`s.
+- `RoomSeparation` is a pure C# fixed-step simulation: every cell is a body with an expanded
+  footprint (two extra tiles per side), seeded initial velocity and damped motion. Overlapping
+  pairs are pushed apart by position relaxation in a fixed pair order, with no engine physics
+  server involved.
+- `RoomSeparator` advances one step per physics tick (`SimulationTimeout` = 10 s, stable after
+  0.5 s without significant overlap or motion) and exposes the snapped positions to the
+  visualizer while it runs.
+- Final positions are snapped back to the tile grid and returned as `Rect2I`s. Because the solver
+  is plain deterministic C# with its own seeded generator, the same seed produces the same layout
+  on every run and in every process — this is what lets `godot-agent-play` replays verify
+  in-process.
 
 ### 3. Main room selection — `MainRoomDeterminator`
 
@@ -91,7 +97,6 @@ Exported on `DungeonGenerator`:
 | `WorldTileMap` / `DisplayTileMap` | scene nodes | Collision and visual layers |
 | `EnableVisualization` | true | Animate the generation steps |
 | `VisualizationStepDelay` | 0.5 s | Delay between visualised steps |
-| `PhysicsTimeScale` | 0.02 | Slow-motion factor for separation |
 
 `Level.tscn` overrides the scene defaults with `Seed = 111111` and
 `EnableVisualization = false`.

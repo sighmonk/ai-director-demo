@@ -23,6 +23,9 @@ packages/
 TestResults/
 *.trx
 
+# godot-agent-play replay output
+.agent-play/
+
 # GdUnit4 test adapter generated runner
 gdunit4_testadapter*/
 

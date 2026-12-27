@@ -17,6 +17,7 @@ Full technical documentation is in [Docs/](Docs/README.md):
 - [Architecture](Docs/architecture.md)
 - [AI Director](Docs/ai-director.md)
 - [Dungeon generation](Docs/dungeon-generation.md)
+- [Agent play](Docs/agent-play.md)
 - [Testing](Docs/testing.md)
 - [Development](Docs/development.md)
 - [CI/CD](Docs/ci-cd.md)
@@ -81,14 +82,15 @@ Each action has configurable cost, weight, and cooldown parameters.
 A multi-stage pipeline generates unique dungeon layouts each run:
 
 1. **Cell Generation** — Random-sized cells distributed in an elliptical pattern
-2. **Physics-based Separation** — Godot physics resolves overlapping cells
+2. **Deterministic Separation** — pure C# fixed-step relaxation spreads overlapping cells
 3. **Main Room Selection** — Top 25% largest cells become rooms
 4. **Graph Connection** — Delaunay triangulation → Minimum Spanning Tree + 25% loop edges for non-linear paths
 5. **Corridor Creation** — L-shaped hallways between connected rooms
 6. **Extra Room Discovery** — Small cells adjacent to corridors become bonus rooms
 7. **Tile Rendering** — Floor and wall tiles placed on TileMapLayers
 
-Supports seeded RNG for reproducible layouts and optional step-by-step visualization.
+Supports seeded deterministic layouts (identical across runs and processes) and optional
+step-by-step visualization.
 
 ## Architecture
 

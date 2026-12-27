@@ -6,7 +6,7 @@ public partial class EnemyRed : Enemy
     [Export] public float AggroRange = 200f; // Distance to notice player
     [Export] public float DeaggroRange = 800f; // Distance to give up (much larger than Aggro)
 
-    private Player player;
+    private Player? player;
     private Vector2[] _currentPath;
     private int _currentPathIndex = 0;
     private double _pathRefreshTimer = 0;
@@ -19,7 +19,7 @@ public partial class EnemyRed : Enemy
         // Set default values if needed, or rely on Inspector
         // Speed and Damage are now in base Enemy
         
-        player = GetNodeOrNull<Player>("/root/Level/Player");
+        player = GameManager.Instance.Player;
     }
 
     public override void _Process(double delta)
@@ -133,6 +133,8 @@ public partial class EnemyRed : Enemy
 
     private bool HasLineOfSight()
     {
+        if (player == null) return false;
+
         var spaceState = GetWorld2D().DirectSpaceState;
         var query = PhysicsRayQueryParameters2D.Create(GlobalPosition, player.GlobalPosition);
         

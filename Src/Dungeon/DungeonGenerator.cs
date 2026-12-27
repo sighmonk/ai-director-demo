@@ -61,9 +61,6 @@ public partial class DungeonGenerator : Node2D
     [Export(PropertyHint.Range, "0.1,2.0,0.1")]
     public float VisualizationStepDelay = 0.5f; // Delay between visualization steps
     
-    [Export(PropertyHint.Range, "0.001,0.5,0.001")]
-    public float PhysicsTimeScale = 0.02f; // Physics simulation speed (lower = slower)
-    
     private RandomNumberGenerator _rng = new RandomNumberGenerator();
     private List<Rect2I> _cells = new List<Rect2I>();
     private List<Rect2I> _rooms = new List<Rect2I>();
@@ -235,7 +232,6 @@ public partial class DungeonGenerator : Node2D
         // Initialize room separator
         _roomSeparator = GetNode<RoomSeparator>("RoomSeparator");
         _roomSeparator.TileSize = TileSize;
-        _roomSeparator.PhysicsTimeScale = PhysicsTimeScale; // Set slower physics simulation
         _roomSeparator.SetSeed(Seed); // Pass the seed
         
         // Initialize room determinator
@@ -318,15 +314,8 @@ public partial class DungeonGenerator : Node2D
                     _currentState = GenerationState.SeparatingCells;
                     _currentVisualizationStep = 0;
                     
-                    // Use physics-based separation
-                    var task = _roomSeparator.SeparateCellsWithPhysics(_cells);
-                    task.ContinueWith(t => 
-                    {
-                        _cells = t.Result;
-                        // Signal that separation is complete
-                        CallDeferred("_OnSeparationComplete");
-                    });
-                    
+                    SeparateVisualizedCellsAsync();
+
                     GD.Print("Cells generated. Starting physics-based separation...");
                 }
                 break;
@@ -443,30 +432,43 @@ public partial class DungeonGenerator : Node2D
         }
     }
     
-    // Called when physics-based separation is complete
+    private async void SeparateVisualizedCellsAsync()
+    {
+        _cells = await _roomSeparator.SeparateCells(_cells);
+        if (!GodotObject.IsInstanceValid(this) || !IsInsideTree())
+        {
+            return;
+        }
+
+        _OnSeparationComplete();
+    }
+
+    // Called when the cell separation is complete
     private void _OnSeparationComplete()
     {
         _visualizer.VisualizeAllCells(_cells);
         _currentState = GenerationState.DeterminingRooms;
         _currentVisualizationStep = 0;
-        GD.Print("Physics-based separation complete. Determining rooms...");
+        GD.Print("Cell separation complete. Determining rooms...");
     }
     
-    private void StartNonVisualizedGeneration()
+    private async void StartNonVisualizedGeneration()
     {
         _currentState = GenerationState.GeneratingCells;
         _cells = _roomGenerator.GenerateCells();
-        
-        // Use physics-based separation but don't block the main thread
-        var task = _roomSeparator.SeparateCellsWithPhysics(_cells);
-        task.ContinueWith(t => 
-        {
-            _cells = t.Result;
-            // Signal that generation should continue
-            CallDeferred("_CompleteNonVisualizedGeneration");
-        });
-        
+
         GD.Print("Started non-visualized dungeon generation...");
+
+        // Await the separation on the main thread so the next stage runs on a fixed frame (a
+        // Task.ContinueWith + CallDeferred race used to shift completion by a variable number of
+        // frames, which made fixed-fps runs diverge).
+        _cells = await _roomSeparator.SeparateCells(_cells);
+        if (!GodotObject.IsInstanceValid(this))
+        {
+            return;
+        }
+
+        _CompleteNonVisualizedGeneration();
     }
 
     private void _CompleteNonVisualizedGeneration()

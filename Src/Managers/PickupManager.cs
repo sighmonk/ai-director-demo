@@ -59,6 +59,29 @@ public partial class PickupManager : Node
         GD.Print($"[PickupManager] Ready (max {MaxActiveHealthPacks} packs, every {SpawnInterval}s)");
     }
 
+    /// <summary>Removes spawned packs and resets the spawn clock before another run.</summary>
+    public void ClearForRun()
+    {
+        foreach (Node child in GetTree().Root.GetChildren())
+        {
+            if (child is HealthPack pack && IsInstanceValid(pack) && !pack.IsQueuedForDeletion())
+            {
+                pack.QueueFree();
+            }
+        }
+
+        _active.Clear();
+        _clock = 0;
+    }
+
+    /// <summary>Resets pickup placement state for a seeded run.</summary>
+    public void ResetForRun(ulong seed)
+    {
+        ClearForRun();
+        _random = seed != 0 ? new Random((int)seed) : new Random();
+        _scheduler = new AutoSpawnScheduler(MaxActiveHealthPacks, SpawnInterval, FirstSpawnDelay);
+    }
+
     public override void _Process(double delta)
     {
         _clock += delta;
