@@ -47,7 +47,7 @@ Key details:
 - macOS exports a universal application and is ad-hoc signed (`codesign --sign -`) before zipping.
 - The macOS artifact is created with `ditto`, Linux with `zip` and Windows with
   `Compress-Archive`, preserving executable permissions where required.
-- Artifacts are kept for 14 days.
+- Artifacts are kept for 2 days to keep Actions artifact storage low.
 
 ### `Release`
 

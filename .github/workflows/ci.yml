@@ -75,7 +75,7 @@ jobs:
           name: test-results
           path: .github/TestResults/*.trx
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 2
 
   export:
     name: Export (${{ matrix.platform }})
@@ -186,7 +186,7 @@ jobs:
           name: ${{ matrix.artifact }}
           path: Builds/${{ matrix.artifact }}.zip
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 2
 
   release:
     name: Release
