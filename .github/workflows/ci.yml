@@ -190,7 +190,7 @@ jobs:
 
   release:
     name: Release
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: export
     runs-on: ubuntu-latest
     permissions:
@@ -213,20 +213,8 @@ jobs:
             NOTES_ARGS="--notes-start-tag ${PREV}"
           fi
 
-          if [ "${GITHUB_REF}" = "refs/heads/main" ]; then
-            TAG="build-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
-            TITLE="Build ${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT} (${GITHUB_SHA::7})"
-            gh release create "${TAG}" dist/*.zip \
-              --repo "${GITHUB_REPOSITORY}" \
-              --target "${GITHUB_SHA}" \
-              --title "${TITLE}" \
-              --generate-notes \
-              --prerelease \
-              ${NOTES_ARGS}
-          else
-            gh release create "${GITHUB_REF_NAME}" dist/*.zip \
-              --repo "${GITHUB_REPOSITORY}" \
-              --title "${GITHUB_REF_NAME}" \
-              --generate-notes \
-              ${NOTES_ARGS}
-          fi
+          gh release create "${GITHUB_REF_NAME}" dist/*.zip \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "${GITHUB_REF_NAME}" \
+            --generate-notes \
+            ${NOTES_ARGS}
