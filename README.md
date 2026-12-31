@@ -25,8 +25,8 @@ Full technical documentation is in [Docs/](Docs/README.md):
 
 ## Builds
 
-Every push to `main` publishes a **prerelease build** with Windows, Linux and macOS zips and a
-generated changelog. Pushing a `v*` tag publishes a stable GitHub Release with the same artifacts.
+Pushing a `v*` tag publishes a GitHub Release with Windows, Linux and macOS zips and a generated
+changelog. Pushes to `main` only run the CI checks and export workflow artifacts.
 See [Docs/ci-cd.md](Docs/ci-cd.md).
 
 ## Gameplay

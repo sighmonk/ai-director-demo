@@ -7,8 +7,8 @@ All automation lives in `.github/workflows/ci.yml`.
 | Event | What runs |
 | --- | --- |
 | `pull_request` → `main` | Build & Test, then the three export jobs |
-| `push` → `main` | Build & Test, three export jobs, workflow artifacts and a build prerelease |
-| `push` tag `v*` | Build & Test, three export jobs and a stable GitHub Release |
+| `push` → `main` | Build & Test, three export jobs and workflow artifacts |
+| `push` tag `v*` | Build & Test, three export jobs and a GitHub Release |
 | `workflow_dispatch` | Manual run of all jobs (release skipped) |
 
 Concurrency cancels superseded runs on the same branch, but not on tags.
@@ -52,7 +52,8 @@ Key details:
 ### `Release`
 
 Runs only for `v*` tags, downloads all three artifacts and runs `gh release create` with generated
-notes. The job has `contents: write`; every other job is read-only.
+notes. Pushes to `main` never create a release. The job has `contents: write`; every other job is
+read-only.
 
 ## Branch protection
 
@@ -69,26 +70,20 @@ for emergency fixes (`enforce_admins: false`).
 
 ## Releases
 
-Every push to `main` publishes a **prerelease build**:
-
-- tag `build-<run>-<attempt>`, created at the pushed commit,
-- title `Build <run>.<attempt> (<short sha>)`,
-- the three platform zips,
-- automatically generated notes since the previous **stable** release.
-
-Version tags publish a stable release:
+Releases are created only from version tags:
 
 ```powershell
 git tag v0.1.0
 git push origin v0.1.0
 ```
 
-The tag triggers the full pipeline and creates a stable GitHub Release with the same three zips
-and generated notes since the previous stable release. Build prereleases are excluded when
-choosing the changelog start point, so a stable release covers all changes since the last version.
+The tag triggers the full pipeline and creates a GitHub Release with the three platform zips and
+automatically generated notes since the previous stable release. Pushes to `main` only build and
+upload ephemeral workflow artifacts (kept for 2 days); they do not create releases, prereleases or
+build tags.
 
 The release job is the only job with `contents: write`. It uses the short-lived `GITHUB_TOKEN`.
-Do not delete build tags or releases manually unless you are cleaning up a failed run.
+Do not delete tags or releases manually unless you are cleaning up a failed run.
 
 ## Artifacts
 
